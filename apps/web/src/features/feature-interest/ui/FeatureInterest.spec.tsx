@@ -2,9 +2,10 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { trackAnalyticsEvent } from "@/shared/lib/analytics";
+import { SURVEY_ANSWERS, trackAnalyticsEvent } from "@/shared/lib/analytics";
 import { I18nProvider } from "@/shared/lib/i18n";
 import { FeatureInterestButton } from "./FeatureInterestButton";
+import { surveyAnswerOrder } from "../model/survey-answers";
 import { MissingFeatureSurvey } from "./MissingFeatureSurvey";
 
 vi.mock("@/shared/lib/analytics", async (importOriginal) => ({
@@ -71,7 +72,16 @@ describe("feature interest", () => {
     const answers = screen
       .getAllByRole("button")
       .filter((button) => button.textContent !== "×");
-    expect(answers).toHaveLength(6);
+    // Version 2: no Pro, slot machine reels added, "nothing is missing" always last.
+    expect(answers).toHaveLength(7);
+    expect(screen.queryByRole("button", { name: /Pro features/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Slot machine reels instead of a wheel" }),
+    ).toBeTruthy();
+    expect(answers.at(-1)?.textContent).toBe("Nothing, it has everything");
+    expect(trackAnalyticsEvent).toHaveBeenCalledExactlyOnceWith("survey_view", {
+      survey_version: 2,
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "Projector mode" }));
     expect(trackAnalyticsEvent).toHaveBeenCalledWith("feature_interest", {
@@ -93,6 +103,35 @@ describe("feature interest", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(onClose).toHaveBeenCalled();
-    expect(trackAnalyticsEvent).not.toHaveBeenCalled();
+    expect(trackAnalyticsEvent).not.toHaveBeenCalledWith(
+      "feature_interest",
+      expect.anything(),
+    );
+  });
+
+  it("counts a content host without noting a feature", () => {
+    render(
+      <I18nProvider>
+        <MissingFeatureSurvey onClose={vi.fn()} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Nothing, it has everything" }));
+    expect(trackAnalyticsEvent).toHaveBeenCalledWith("feature_interest", {
+      feature: "nothing_missing",
+      placement: "survey",
+    });
+    expect(window.localStorage.getItem("gatherwheel-feedback")).toBeNull();
+  });
+});
+
+describe("survey answer order", () => {
+  it("shuffles the features and keeps nothing_missing last", () => {
+    const first = surveyAnswerOrder(() => 0);
+    const second = surveyAnswerOrder(() => 0.99);
+    expect(first.at(-1)).toBe("nothing_missing");
+    expect(second.at(-1)).toBe("nothing_missing");
+    expect(new Set(first)).toEqual(new Set(SURVEY_ANSWERS));
+    expect(first).not.toEqual(second);
+    expect(first).not.toContain("pro");
   });
 });

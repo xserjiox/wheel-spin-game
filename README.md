@@ -149,22 +149,26 @@ checklist so the property matches the code and legal notices:
    and the product events `room_create`, `room_join_start`, `room_join`,
    `room_join_failed`, `spin_start`, `share_room`, `share_room_failed`,
    `preset_select`, `template_select`, `template_save`, `elimination_enable`,
-   `round_reset`, `feature_interest`, `customize_step`, and `room_save`. Verify
+   `round_reset`, `feature_interest`, `customize_step`, `room_save`, `survey_view`,
+   `support_view`, and `support_click`. Verify
    the fixed-category parameters `has_password` and `origin` (`new`,
    `returning`, `returning_host`, `former_guest`, `guest_cta`, `unknown`) on
    `room_create`, `entry_type`, `has_password`, and `reason` on join events,
    `role` and `method` (`copy_link`, `system_share`, `whatsapp`) on share
    events, `feature` (`saved_group`, `permanent_room`, `split_teams`,
-   `projector_mode`, `wheel_themes`, `pro`) and `placement` (`settings`,
+   `projector_mode`, `wheel_themes`, `pro`, `slot_reels`, `nothing_missing`) and
+   `placement` (`settings`,
    `history`, `after_spin`, `survey`) on `feature_interest`, `action`
    (`apply`, `skip`, `close`) and `quick_set` (`names`, `food`, `yes_no`,
-   `tasks`, `none`) on `customize_step`, and `role` on `room_save`; none may
+   `tasks`, `none`) on `customize_step`, `role` on `room_save`, `survey_version` on
+   `survey_view`, and `role` and `placement` (`after_spin`, `settings`) on
+   `support_view` and `support_click`; none may
    contain room identifiers or user-provided content. Every event reports `/r/:room` instead
    of the room URL; only `utm_*` campaign tags are kept from query strings.
 6. Mark `room_join` and `share_room` as key events. Use the recommended
    **Once per event** counting method, and register `entry_type`, `has_password`,
    `reason`, `role`, `method`, `origin`, `feature`, `placement`, `action`, and
-   `quick_set` as event-scoped custom dimensions when these breakdowns are
+   `quick_set`, and `survey_version` as event-scoped custom dimensions when these breakdowns are
    needed in reports. `experiment` belonged to the finished starting-wheel test
    and is no longer sent.
 

@@ -1,11 +1,19 @@
-import type { InterestFeature } from "@/shared/lib/analytics";
+import type { InterestFeature, SurveyAnswer } from "@/shared/lib/analytics";
 import type { Translate } from "@/shared/lib/i18n";
 
-export const featureLabelKeys: Record<InterestFeature, Parameters<Translate>[0]> = {
+type LabelKey = Parameters<Translate>[0];
+
+export const featureLabelKeys: Record<InterestFeature, LabelKey> = {
   saved_group: "featureSavedGroup",
   permanent_room: "featurePermanentRoom",
   split_teams: "featureSplitTeams",
   projector_mode: "featureProjectorMode",
   wheel_themes: "featureWheelThemes",
   pro: "featurePro",
+  slot_reels: "featureSlotReels",
+};
+
+export const surveyAnswerLabelKeys: Record<SurveyAnswer, LabelKey> = {
+  ...featureLabelKeys,
+  nothing_missing: "surveyNothingMissing",
 };

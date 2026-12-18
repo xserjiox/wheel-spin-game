@@ -8,6 +8,9 @@ export {
   normalizeAnalyticsPath,
   type RoomOrigin,
   type ShareMethod,
+  SURVEY_ANSWERS,
+  type SupportPlacement,
+  type SurveyAnswer,
   trackAnalyticsEvent,
   trackAnalyticsPageView,
 } from "./analytics";

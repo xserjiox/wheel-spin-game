@@ -4027,6 +4027,93 @@ input::placeholder {
   font-weight: 800;
 }
 
+/* "Nothing is missing" sits apart from the features, always last. */
+.feature-survey-options .survey-nothing-missing {
+  margin-top: 4px;
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+/* "Support the project": a small card under the wheel, and a quiet line in host settings. */
+.support-project {
+  position: relative;
+  text-align: left;
+}
+
+.support-project.card {
+  width: min(100%, 420px);
+  margin: 22px auto 0;
+  padding: 20px 20px 18px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--pink);
+}
+
+.support-project h2,
+.support-project h3 {
+  margin: 0 28px 6px 0;
+  font-size: 18px;
+}
+
+.support-project.inline h3 {
+  font-size: 15px;
+}
+
+.support-project p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.support-project .support-action,
+.support-project .support-share {
+  min-height: 46px;
+  font-size: 12px;
+}
+
+.support-project .support-action {
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+}
+
+.support-heart {
+  width: 18px;
+  height: 18px;
+  fill: var(--pink);
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.support-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.support-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.support-panel {
+  border-top: 1px solid var(--line);
+}
+
 .kick-symbol,
 .delete-data-symbol {
   display: grid;

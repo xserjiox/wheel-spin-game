@@ -32,8 +32,8 @@ import {
   type CustomizeWheelResult,
 } from "@/features/customize-wheel";
 import {
-  claimSurvey,
   ComingSoonFeatures,
+  feedbackCardAfterResult,
   FeatureInterestButton,
   MissingFeatureSurvey,
 } from "@/features/feature-interest";
@@ -51,6 +51,7 @@ import { MyProposals } from "@/features/manage-proposals";
 import { SaveRoomPrompt } from "@/features/manage-saved-rooms";
 import { SaveWheelTemplate } from "@/features/manage-wheel-templates";
 import { ShareRoomButton } from "@/features/share-room";
+import { SupportProject } from "@/features/support-project";
 import { SnowSwitch } from "@/features/toggle-snow";
 import { useI18n } from "@/shared/lib/i18n";
 import { isBlankText } from "@/shared/lib/text";
@@ -104,8 +105,12 @@ export function RoomPage({
     readSavedRooms(window.localStorage).some((room) => room.code === code),
   );
   const [savePromptDismissed, setSavePromptDismissed] = useState(false);
-  // The save prompt waits for the first result someone closes: by then the room proved useful.
-  const [resultSeen, setResultSeen] = useState(false);
+  // Results this person closed during this visit. The save prompt waits for the first one:
+  // by then the room proved useful. The support card waits for the third.
+  const [closedResults, setClosedResults] = useState(0);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const supportOffered = useRef(false);
+  const closeSupport = useCallback(() => setSupportOpen(false), []);
   // The "Make the wheel yours" step reports once how it ended: applied, skipped or closed.
   const customizeReported = useRef(false);
   const [inviteVariant, setInviteVariant] = useState<InviteDialogVariant | null>(() =>
@@ -257,17 +262,30 @@ export function RoomPage({
     if (result.ok) trackAnalyticsEvent("round_reset");
   };
 
+  // After each closed result: the save prompt (first result), then once per device the host's
+  // survey or, for hosts and guests, the support card. Never two cards at once.
   const closeResult = () => {
-    setResultSeen(true);
-    offerSurvey();
-  };
-
-  // Asked once per device, after the host closes a result and the room has a few spins behind it.
-  const offerSurvey = () => {
-    if (!isHost || surveyOffered.current) return;
-    if (!claimSurvey(window.localStorage, state.history.length)) return;
-    surveyOffered.current = true;
-    setSurveyOpen(true);
+    const closed = closedResults + 1;
+    setClosedResults(closed);
+    const card = feedbackCardAfterResult(window.localStorage, {
+      isHost,
+      spins: state.history.length,
+      closedResults: closed,
+      surveyOffered: surveyOffered.current,
+      surveyVisible: surveyOpen,
+      supportOffered: supportOffered.current,
+    });
+    if (card === "survey") {
+      surveyOffered.current = true;
+      setSurveyOpen(true);
+    } else if (card === "support") {
+      supportOffered.current = true;
+      setSupportOpen(true);
+      trackAnalyticsEvent("support_view", {
+        role: isHost ? "host" : "guest",
+        placement: "after_spin",
+      });
+    }
   };
 
   const trackInviteShared = (method: InviteShareMethod) => {
@@ -379,7 +397,7 @@ export function RoomPage({
         />
       )}
 
-      {!isSaved && !savePromptDismissed && resultSeen && (
+      {!isSaved && !savePromptDismissed && closedResults > 0 && (
         <SaveRoomPrompt
           onSave={() => {
             saveRoom(window.localStorage, state);
@@ -477,6 +495,13 @@ export function RoomPage({
           />
 
           {surveyOpen && <MissingFeatureSurvey onClose={closeSurvey} />}
+          {supportOpen && (
+            <SupportProject
+              role={isHost ? "host" : "guest"}
+              placement="after_spin"
+              onClose={closeSupport}
+            />
+          )}
         </section>
 
         <aside className="control-panel room-panel">
@@ -595,6 +620,11 @@ export function RoomPage({
                 features={["wheel_themes", "permanent_room", "projector_mode", "pro"]}
                 placement="settings"
               />
+            </section>
+          )}
+          {tab === "settings" && isHost && (
+            <section className="panel-content support-panel">
+              <SupportProject role="host" placement="settings" />
             </section>
           )}
         </aside>

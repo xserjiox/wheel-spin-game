@@ -248,14 +248,31 @@ export const INTEREST_FEATURES = [
   "projector_mode",
   "wheel_themes",
   "pro",
+  "slot_reels",
 ] as const;
 export type InterestFeature = (typeof INTEREST_FEATURES)[number];
+// What the "What's missing?" survey offers (version 2): Pro is gone, slot machine reels are new,
+// and "nothing is missing" is always last, so a content host is counted too.
+export const SURVEY_ANSWERS = [
+  "saved_group",
+  "permanent_room",
+  "split_teams",
+  "projector_mode",
+  "wheel_themes",
+  "slot_reels",
+  "nothing_missing",
+] as const;
+export type SurveyAnswer = (typeof SURVEY_ANSWERS)[number];
 // Not `source`: GA adds its own `source` parameter to events from UTM-tagged pages.
 export type InterestPlacement = "settings" | "history" | "after_spin" | "survey";
 type FeatureInterestParameters = {
-  feature: InterestFeature;
+  feature: InterestFeature | "nothing_missing";
   placement: InterestPlacement;
 };
+type SurveyViewParameters = { survey_version: number };
+// The "Support the project" check: a card after a few results, and a line in host settings.
+export type SupportPlacement = "after_spin" | "settings";
+type SupportParameters = { role: AnalyticsRole; placement: SupportPlacement };
 type ParameterlessAnalyticsEventName =
   | "spin_start"
   | "preset_select"
@@ -273,7 +290,10 @@ type AnalyticsEventName =
   | "share_room_failed"
   | "feature_interest"
   | "customize_step"
-  | "room_save";
+  | "room_save"
+  | "survey_view"
+  | "support_view"
+  | "support_click";
 type AnalyticsEventParameters = Record<string, string | number | boolean>;
 
 export function trackAnalyticsEvent(eventName: ParameterlessAnalyticsEventName): void;
@@ -304,6 +324,14 @@ export function trackAnalyticsEvent(
 export function trackAnalyticsEvent(
   eventName: "room_save",
   parameters: RoomSaveAnalyticsParameters,
+): void;
+export function trackAnalyticsEvent(
+  eventName: "survey_view",
+  parameters: SurveyViewParameters,
+): void;
+export function trackAnalyticsEvent(
+  eventName: "support_view" | "support_click",
+  parameters: SupportParameters,
 ): void;
 export function trackAnalyticsEvent(
   eventName: AnalyticsEventName,
