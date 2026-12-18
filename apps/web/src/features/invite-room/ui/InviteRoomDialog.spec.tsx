@@ -13,6 +13,7 @@ function renderDialog(guestCount = 0, variant: "created" | "share" = "created") 
     <I18nProvider>
       <InviteRoomDialog
         code="ABCD1234"
+        title="Friday lunch"
         variant={variant}
         guestCount={guestCount}
         {...handlers}
@@ -70,6 +71,7 @@ describe("InviteRoomDialog", () => {
       <I18nProvider>
         <InviteRoomDialog
           code="ABCD1234"
+          title="Friday lunch"
           variant="created"
           guestCount={0}
           onClose={vi.fn()}
@@ -94,6 +96,49 @@ describe("InviteRoomDialog", () => {
     expect(
       screen.getByRole("img", { name: "Point a phone camera here to join" }),
     ).toBeTruthy();
+  });
+
+  it("sends a message with the room title through WhatsApp", () => {
+    const { onShared } = renderDialog();
+    const link = screen.getByRole("link", { name: "WhatsApp" });
+    const roomUrl = new URL(roomPath("ABCD1234"), window.location.origin).toString();
+
+    expect(link.getAttribute("href")).toBe(
+      `https://wa.me/?text=${encodeURIComponent(
+        `Join my wheel "Friday lunch" on GatherWheel\n${roomUrl}`,
+      )}`,
+    );
+    expect(link.getAttribute("target")).toBe("_blank");
+    fireEvent.click(link);
+    expect(onShared).toHaveBeenCalledWith("whatsapp");
+  });
+
+  it("makes sharing the main action until a guest joins", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    try {
+      const { onShared } = renderDialog(0);
+      const shareButton = screen.getByRole("button", { name: "Share" });
+      expect(shareButton.className).toContain("primary-button");
+      expect(
+        screen.getByRole("button", { name: "Spin by myself" }).className,
+      ).toContain("text-button");
+
+      fireEvent.click(shareButton);
+      await waitFor(() => expect(onShared).toHaveBeenCalledWith("system_share"));
+      expect(share).toHaveBeenCalledWith({
+        text: 'Join my wheel "Friday lunch" on GatherWheel',
+        url: new URL(roomPath("ABCD1234"), window.location.origin).toString(),
+      });
+
+      cleanup();
+      renderDialog(2);
+      expect(screen.getByRole("button", { name: "Share" }).className).toContain(
+        "secondary-button",
+      );
+    } finally {
+      Reflect.deleteProperty(navigator, "share");
+    }
   });
 
   it("closes on Escape", () => {

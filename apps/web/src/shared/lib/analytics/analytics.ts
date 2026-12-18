@@ -220,15 +220,26 @@ type JoinAnalyticsParameters = {
   entry_type: JoinEntryType;
   has_password: boolean;
 };
+type AnalyticsRole = "host" | "guest";
+export type ShareMethod = "copy_link" | "system_share" | "whatsapp";
 type ShareAnalyticsParameters = {
-  role: "host" | "guest";
-  method: "copy_link" | "system_share";
+  role: AnalyticsRole;
+  method: ShareMethod;
 };
+// Where a room came from, as the server decided it from room passes the browser already had.
+export type RoomOrigin =
+  "new" | "returning" | "returning_host" | "former_guest" | "guest_cta" | "unknown";
 type CreateAnalyticsParameters = {
   has_password: boolean;
-  // Starting-wheel A/B group assigned by the server; "none" for rooms created from a template.
-  experiment: "A" | "B" | "none";
+  origin: RoomOrigin;
 };
+// How a host left the "Make the wheel yours" step, and which quick set they tried last.
+export type CustomizeQuickSet = "names" | "food" | "yes_no" | "tasks" | "none";
+type CustomizeStepAnalyticsParameters = {
+  action: "apply" | "skip" | "close";
+  quick_set: CustomizeQuickSet;
+};
+type RoomSaveAnalyticsParameters = { role: AnalyticsRole };
 // Fixed lists only: interest in a planned feature is counted without any free text.
 export const INTEREST_FEATURES = [
   "saved_group",
@@ -260,7 +271,9 @@ type AnalyticsEventName =
   | "room_join_failed"
   | "share_room"
   | "share_room_failed"
-  | "feature_interest";
+  | "feature_interest"
+  | "customize_step"
+  | "room_save";
 type AnalyticsEventParameters = Record<string, string | number | boolean>;
 
 export function trackAnalyticsEvent(eventName: ParameterlessAnalyticsEventName): void;
@@ -283,6 +296,14 @@ export function trackAnalyticsEvent(
 export function trackAnalyticsEvent(
   eventName: "feature_interest",
   parameters: FeatureInterestParameters,
+): void;
+export function trackAnalyticsEvent(
+  eventName: "customize_step",
+  parameters: CustomizeStepAnalyticsParameters,
+): void;
+export function trackAnalyticsEvent(
+  eventName: "room_save",
+  parameters: RoomSaveAnalyticsParameters,
 ): void;
 export function trackAnalyticsEvent(
   eventName: AnalyticsEventName,

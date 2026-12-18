@@ -100,7 +100,7 @@ export const vi = {
     "Không. Người tham gia chỉ cần mở liên kết phòng, nhập tên hiển thị và bắt đầu ngay.",
   faqLifetimeQuestion: "Phòng tồn tại trong bao lâu?",
   faqLifetimeAnswer:
-    "Phòng hết hạn sau bảy ngày không hoạt động. Lối tắt phòng đã lưu chỉ nằm trong trình duyệt của bạn.",
+    "Phòng hết hạn sau 14 ngày không hoạt động. Lối tắt phòng đã lưu chỉ nằm trong trình duyệt của bạn.",
   create: "Tạo",
   join: "Tham gia",
   myRooms: "Phòng của tôi",
@@ -226,7 +226,6 @@ export const vi = {
   noRepeatsEachOnce: "Không lặp lại — mỗi người một lần",
   customizeDone: "Xong",
   customizeSkip: "Bỏ qua",
-  starterOptionLabel: "Lựa chọn {n}",
   featureSoon: "Sắp có",
   featureInterestThanks: "Sắp có! Cảm ơn, chúng tôi sẽ ghi nhận",
   featureSavedGroup: "Lưu nhóm này cho lần sau",

@@ -41,10 +41,19 @@ model Room {
   version            Int           @default(1)
   currentRotation    Float         @default(0)
   activeSpinId       String?
-  /// Starting-wheel A/B group: "A" standard options, "B" neutral placeholders; null when a template was used.
+  /// Starting-wheel A/B group: "A" standard options, "B" neutral placeholders; null when a template
+  /// was used. The test ended in December 2026, so new rooms keep null.
   experiment         String?
   /// md5 of the starting option labels joined by newlines, so stats can tell whether the wheel was changed.
   starterOptionsHash String?
+  /// Where the room came from (see room-source.ts): new, returning, returning_host, former_guest,
+  /// guest_cta. Null for rooms created before December 2026.
+  source             String?
+  /// The host's site language when the room was created, for link previews.
+  locale             String?
+  /// Number of distinct UTC days with a finished spin, and the last of them.
+  spinDays           Int           @default(0)
+  lastSpinDay        DateTime?     @db.Date
   createdAt          DateTime      @default(now())
   lastActivityAt     DateTime      @default(now())
   expiresAt          DateTime
@@ -112,6 +121,8 @@ model DailyRoomStat {
   hasPassword        Boolean
   /// Room.experiment, or "none" for rooms outside the starting-wheel test.
   experiment         String   @default("none")
+  /// Room.source, or "unknown" for rooms created before sources were recorded.
+  source             String   @default("unknown")
   rooms              Int      @default(0)
   roomsWithGuests    Int      @default(0)
   liveRooms          Int      @default(0)
@@ -127,8 +138,10 @@ model DailyRoomStat {
   participants50plus Int      @default(0)
   /// Rooms whose options still matched the starting set when they expired.
   untouchedRooms     Int      @default(0)
+  /// Rooms with finished spins on two or more different days.
+  multiDayRooms      Int      @default(0)
 
-  @@id([day, hasPassword, experiment])
+  @@id([day, hasPassword, experiment, source])
 }
 
 model Spin {

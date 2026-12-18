@@ -3758,6 +3758,149 @@ input::placeholder {
   margin-top: 14px;
 }
 
+/* Invitation: sharing first while nobody has joined, WhatsApp next to the system sheet. */
+.invite-share-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.invite-share-actions .invite-share-button,
+.invite-share-actions .invite-whatsapp-button {
+  min-height: 46px;
+  margin-bottom: 0;
+  font-size: 12px;
+}
+
+.invite-share-actions .primary-button {
+  justify-content: center;
+  padding: 0 14px;
+}
+
+.invite-share-actions .invite-whatsapp-button {
+  gap: 8px;
+  background: #25d366;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.invite-whatsapp-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.invite-solo-button {
+  display: block;
+  margin: 0 auto;
+  font-size: 12px;
+}
+
+/* Under the wheel for a host whose room has no guests yet. */
+.waiting-guests {
+  display: flex;
+  width: min(100%, 460px);
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 10px 10px 10px 16px;
+  background: var(--panel);
+  border: 1.5px dashed var(--ink);
+  text-align: left;
+}
+
+.waiting-guests .status-dot {
+  flex: 0 0 auto;
+  background: var(--orange);
+  animation: blink 1.2s ease-in-out infinite alternate;
+}
+
+.waiting-guests-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.waiting-guests-text strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.waiting-guests .waiting-guests-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 11px;
+}
+
+/* "Create your own wheel" for guests: in the result, under the idea form, on a closed room. */
+.guest-cta {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #fff8dc;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.guest-cta:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--acid);
+}
+
+.guest-cta-text {
+  display: grid;
+  gap: 2px;
+}
+
+.guest-cta-text strong {
+  font-size: 13px;
+}
+
+.guest-cta-text span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.guest-cta-plus {
+  display: grid;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  background: var(--acid);
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.guest-proposal .guest-cta {
+  margin-top: 14px;
+}
+
+.empty-card .guest-cta {
+  margin: 18px 0 4px;
+}
+
 /* Under the wheel rather than a fixed corner card, so it never covers the spin controls. */
 .feature-survey {
   position: relative;

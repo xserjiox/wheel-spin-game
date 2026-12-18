@@ -6,6 +6,8 @@ export const roomSummaryColumns = Prisma.sql`
   room."createdAt"::date AS day,
   room."passwordHash" IS NOT NULL AS has_password,
   COALESCE(room.experiment, 'none') AS experiment,
+  COALESCE(room.source, 'unknown') AS source,
+  room."spinDays" >= 2 AS multi_day,
   (
     SELECT COUNT(*)::int
     FROM "Participant" AS participant
@@ -45,7 +47,8 @@ export const roomTotalsColumns = Prisma.sql`
   COUNT(*) FILTER (WHERE participants BETWEEN 12 AND 31)::int AS "participants12to31",
   COUNT(*) FILTER (WHERE participants BETWEEN 32 AND 49)::int AS "participants32to49",
   COUNT(*) FILTER (WHERE participants >= 50)::int AS "participants50plus",
-  COUNT(*) FILTER (WHERE untouched)::int AS "untouchedRooms"
+  COUNT(*) FILTER (WHERE untouched)::int AS "untouchedRooms",
+  COUNT(*) FILTER (WHERE multi_day)::int AS "multiDayRooms"
 `;
 
 export type WeeklyRoomStats = {
@@ -65,6 +68,17 @@ export type WeeklyRoomStats = {
   participants12to31: number;
   participants32to49: number;
   participants50plus: number;
+  untouchedRooms: number;
+  multiDayRooms: number;
+};
+
+export type WeeklySourceStats = {
+  week: string;
+  source: string;
+  rooms: number;
+  roomsWithGuests: number;
+  liveRooms: number;
+  multiDayRooms: number;
 };
 
 export type WeeklyExperimentStats = {
@@ -85,23 +99,24 @@ function combinedDailyTotals(weeks: number) {
         day,
         has_password AS "hasPassword",
         experiment,
+        source,
         ${roomTotalsColumns}
       FROM (SELECT ${roomSummaryColumns} FROM "Room" AS room) AS summaries
-      GROUP BY day, has_password, experiment
+      GROUP BY day, has_password, experiment, source
     ),
     combined AS (
       SELECT
-        day, "hasPassword", experiment, rooms, "roomsWithGuests", "liveRooms",
+        day, "hasPassword", experiment, source, rooms, "roomsWithGuests", "liveRooms",
         "soloSpunRooms", "abandonedRooms", guests, "maxGuests", "participants1",
         "participants2to4", "participants5to11", "participants12to31",
-        "participants32to49", "participants50plus", "untouchedRooms"
+        "participants32to49", "participants50plus", "untouchedRooms", "multiDayRooms"
       FROM "DailyRoomStat"
       UNION ALL
       SELECT
-        day, "hasPassword", experiment, rooms, "roomsWithGuests", "liveRooms",
+        day, "hasPassword", experiment, source, rooms, "roomsWithGuests", "liveRooms",
         "soloSpunRooms", "abandonedRooms", guests, "maxGuests", "participants1",
         "participants2to4", "participants5to11", "participants12to31",
-        "participants32to49", "participants50plus", "untouchedRooms"
+        "participants32to49", "participants50plus", "untouchedRooms", "multiDayRooms"
       FROM current_totals
     ),
     recent AS (
@@ -136,14 +151,37 @@ export async function loadWeeklyRoomStats(
       SUM("participants5to11")::int AS "participants5to11",
       SUM("participants12to31")::int AS "participants12to31",
       SUM("participants32to49")::int AS "participants32to49",
-      SUM("participants50plus")::int AS "participants50plus"
+      SUM("participants50plus")::int AS "participants50plus",
+      SUM("untouchedRooms")::int AS "untouchedRooms",
+      SUM("multiDayRooms")::int AS "multiDayRooms"
     FROM recent
     GROUP BY 1
     ORDER BY 1
   `;
 }
 
-// Starting-wheel A/B test: rooms outside the test ("none") are left out.
+// Rooms by where they came from; "unknown" covers rooms created before sources were recorded.
+export async function loadWeeklySourceStats(
+  prisma: PrismaClient,
+  weeks: number,
+): Promise<WeeklySourceStats[]> {
+  return prisma.$queryRaw<WeeklySourceStats[]>`
+    WITH ${combinedDailyTotals(weeks)}
+    SELECT
+      to_char(date_trunc('week', day::timestamp), 'YYYY-MM-DD') AS week,
+      source,
+      SUM(rooms)::int AS rooms,
+      SUM("roomsWithGuests")::int AS "roomsWithGuests",
+      SUM("liveRooms")::int AS "liveRooms",
+      SUM("multiDayRooms")::int AS "multiDayRooms"
+    FROM recent
+    WHERE source <> 'unknown'
+    GROUP BY 1, 2
+    ORDER BY 1, 2
+  `;
+}
+
+// Starting-wheel A/B test (ended in December 2026): rooms outside the test ("none") are left out.
 export async function loadWeeklyExperimentStats(
   prisma: PrismaClient,
   weeks: number,

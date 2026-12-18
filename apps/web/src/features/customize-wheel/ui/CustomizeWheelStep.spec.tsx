@@ -116,6 +116,7 @@ describe("CustomizeWheelStep", () => {
       expect(onApply).toHaveBeenCalledWith(
         ["A", "B", "C", "D", "E", "F", "G", "H"],
         true,
+        "none",
       ),
     );
   });
@@ -138,7 +139,20 @@ describe("CustomizeWheelStep", () => {
   it("skips straight to the invitation", () => {
     const { onSkip, onApply } = renderStep();
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-    expect(onSkip).toHaveBeenCalledOnce();
+    expect(onSkip).toHaveBeenCalledExactlyOnceWith("none");
     expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it("reports the quick set the host picked last, as a fixed value", async () => {
+    const { onApply, onSkip } = renderStep();
+    fireEvent.click(screen.getByRole("button", { name: "Names" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes / No" }));
+    fireEvent.click(screen.getByRole("button", { name: /Done/ }));
+    await waitFor(() =>
+      expect(onApply).toHaveBeenCalledWith(["Yes", "No"], false, "yes_no"),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    expect(onSkip).toHaveBeenCalledWith("yes_no");
   });
 });

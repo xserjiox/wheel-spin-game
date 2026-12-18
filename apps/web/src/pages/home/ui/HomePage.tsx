@@ -15,6 +15,7 @@ import {
   type WheelSetupSelection,
 } from "@/entities/wheel-template";
 import { LanguageSwitcher } from "@/features/change-language";
+import { isGuestCtaSearch } from "@/features/create-own-wheel";
 import { FEEDBACK_STORAGE_KEY } from "@/features/feature-interest";
 import { SavedRoomList } from "@/features/manage-saved-rooms";
 import { SnowToggleButton } from "@/features/toggle-snow";
@@ -39,9 +40,10 @@ type CreateInput = {
   hostName: string;
   title: string;
   password: string;
-  options?: string[];
-  starterWheels?: { standard: string[]; blank: string[] };
+  options: string[];
   selectionMode: WheelSelectionMode;
+  locale: Locale;
+  origin?: "guest_cta";
 };
 
 const localeLabels: Record<Locale, string> = {
@@ -90,6 +92,9 @@ export function HomePage() {
   const [busy, setBusy] = useState(false);
   const [openingCode, setOpeningCode] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // A guest who pressed "Create your own wheel" in someone's room lands here with a marker.
+  // It is read once and only sent with the new room, never shown, so hydration is not affected.
+  const [fromGuestCta] = useState(() => isGuestCtaSearch(location.search));
 
   // The title the setup filled in last; a refresh replaces it only while it is unchanged.
   const autoTitle = useRef(localizedDefaultTitle);
@@ -145,22 +150,14 @@ export function HomePage() {
         hostName,
         title,
         password: roomPassword,
-        // Without a template the server picks one of the two starting wheels (A/B test).
-        ...(templateOptions
-          ? { options: templateOptions }
-          : {
-              starterWheels: {
-                standard: defaultRoomOptions,
-                blank: defaultRoomOptions.map((_, index) =>
-                  t("starterOptionLabel", { n: index + 1 }),
-                ),
-              },
-            }),
+        options: templateOptions ?? defaultRoomOptions,
         selectionMode,
+        locale,
+        ...(fromGuestCta ? { origin: "guest_cta" as const } : {}),
       } satisfies CreateInput);
       trackAnalyticsEvent("room_create", {
         has_password: roomPassword !== "",
-        experiment: result.experiment ?? "none",
+        origin: result.source ?? "unknown",
       });
       navigate(roomPath(result.code), {
         state: {

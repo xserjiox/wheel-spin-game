@@ -2,10 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { RoomsService } from "../src/modules/rooms/application/rooms.service";
 import { createRoomSchema } from "../src/modules/rooms/contracts/room.contracts";
-import {
-  assignStartingWheelExperiment,
-  starterOptionsHash,
-} from "../src/modules/rooms/domain/starting-wheel-experiment";
+import { starterOptionsHash } from "../src/modules/rooms/domain/starting-wheel-experiment";
 import type { PrismaService } from "../src/shared/database/prisma.service";
 import { SessionService } from "../src/shared/security/session.service";
 
@@ -30,68 +27,37 @@ function createService() {
 
 async function createRoom(body: Record<string, unknown>) {
   const { service, roomCreate } = createService();
-  const result = await service.create(
+  await service.create(
     createRoomSchema.parse({ hostName: "Host", title: "Lunch", ...body }),
   );
   const data = roomCreate.mock.calls[0][0].data;
   return {
-    experiment: result.experiment,
     storedExperiment: data.experiment,
     storedHash: data.starterOptionsHash,
     labels: data.options.create.map((option: { label: string }) => option.label),
   };
 }
 
-describe("starting wheel experiment", () => {
-  it("maps the coin flip to groups A and B", () => {
-    expect(assignStartingWheelExperiment(() => 0)).toBe("A");
-    expect(assignStartingWheelExperiment(() => 1)).toBe("B");
-  });
-
-  it("splits rooms roughly in half", () => {
-    const draws = Array.from({ length: 2_000 }, () => assignStartingWheelExperiment());
-    const groupA = draws.filter((experiment) => experiment === "A").length;
-    expect(groupA).toBeGreaterThan(850);
-    expect(groupA).toBeLessThan(1_150);
-  });
-
-  it("starts each group with its own wheel and remembers the starting set", async () => {
-    const seen = new Set<string>();
-    for (let attempt = 0; attempt < 40 && seen.size < 2; attempt += 1) {
-      const room = await createRoom({ starterWheels });
-      seen.add(room.experiment ?? "none");
-      expect(room.storedExperiment).toBe(room.experiment);
-      expect(room.labels).toEqual(
-        room.experiment === "A" ? starterWheels.standard : starterWheels.blank,
-      );
-      expect(room.storedHash).toBe(starterOptionsHash(room.labels));
-    }
-    expect(seen).toEqual(new Set(["A", "B"]));
-  });
-
-  it("keeps rooms created from a template out of the test", async () => {
-    const room = await createRoom({ options: ["Tea", "Coffee"], starterWheels });
+describe("starting wheel after the A/B test", () => {
+  it("starts every room with the options the client sends", async () => {
+    const room = await createRoom({ options: ["Tea", "Coffee"] });
     expect(room).toEqual({
-      experiment: null,
-      storedExperiment: null,
-      storedHash: null,
+      storedExperiment: undefined,
+      storedHash: starterOptionsHash(["Tea", "Coffee"]),
       labels: ["Tea", "Coffee"],
     });
   });
 
-  it("keeps rooms from older clients out of the test", async () => {
-    const room = await createRoom({ options: starterWheels.standard });
-    expect(room.experiment).toBeNull();
-    expect(room.storedHash).toBeNull();
+  it("gives a page opened before the update the standard wheel", async () => {
+    const room = await createRoom({ starterWheels });
+    expect(room.labels).toEqual(starterWheels.standard);
+    expect(room.storedHash).toBe(starterOptionsHash(starterWheels.standard));
   });
 
-  it("needs at least two slots in both starting wheels", () => {
-    expect(
-      createRoomSchema.safeParse({
-        hostName: "Host",
-        starterWheels: { standard: ["Pizza", "Sushi"], blank: ["Option 1"] },
-      }).success,
-    ).toBe(false);
+  it("remembers the starting set for every room, templates included", async () => {
+    const template = await createRoom({ options: ["Tea", "Coffee"], starterWheels });
+    expect(template.labels).toEqual(["Tea", "Coffee"]);
+    expect(template.storedHash).toBe(starterOptionsHash(["Tea", "Coffee"]));
   });
 
   // The weekly stats compare this hash with md5(string_agg(label, chr(10) ORDER BY position)).

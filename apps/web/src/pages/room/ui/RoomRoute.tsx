@@ -16,6 +16,7 @@ import { trackAnalyticsEvent } from "@/shared/lib/analytics";
 import { homePathForLocale, useI18n } from "@/shared/lib/i18n";
 import { roomPath } from "@/shared/lib/router";
 import { LoadingScreen } from "@/shared/ui/loading-screen";
+import { CreateOwnWheelLink } from "@/features/create-own-wheel";
 import { UnavailableScreen } from "@/shared/ui/unavailable-screen";
 import { JoinRoomPage } from "./JoinRoomPage";
 import { RoomPage } from "./RoomPage";
@@ -166,7 +167,14 @@ export function RoomRoute() {
   if (view.kind === "loading") return <LoadingScreen />;
   if (canonicalCode && canonicalCode !== code) return <LoadingScreen />;
   if (view.kind === "missing") {
-    return <UnavailableScreen message={view.message} onHome={() => goHome()} />;
+    // Mostly guests with an old link: they can still start a wheel of their own.
+    return (
+      <UnavailableScreen
+        message={view.message}
+        action={<CreateOwnWheelLink newTab={false} />}
+        onHome={() => goHome()}
+      />
+    );
   }
 
   if (view.kind === "join") {

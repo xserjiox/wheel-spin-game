@@ -57,7 +57,7 @@ const documents = {
         {
           title: "2. Data we process",
           items: [
-            "Room data you provide: display name, room title, wheel options, suggestions, optional password, permissions, timestamps, and shared spin results. Passwords are stored only as one-way Argon2 hashes.",
+            "Room data you provide: display name, room title, wheel options, suggestions, optional password, permissions, timestamps, and shared spin results. Passwords are stored only as one-way Argon2 hashes. When a room is created, we also store the site language, so a shared link previews in that language, and one category of where the room came from: a new visitor, a returning host, a former guest, a browser with only expired room cookies, or the Create your own wheel button for guests. The category comes from the room-session cookies the browser already sends; earlier rooms are not linked to the new one.",
             "Session and security data: a random room-session token (only its hash is stored in the database), temporary in-memory IP records used to limit failed joins, and operational HTTP logs that the hosting provider may create.",
             "On-device data: language, saved room shortcuts, wheel templates, the spin sound and holiday snow settings, whether the feedback survey was shown and which coming-soon features you tapped, and your analytics-consent record.",
             "Google Fonts receives the IP address and ordinary HTTP metadata when your browser requests the interface fonts.",
@@ -67,7 +67,7 @@ const documents = {
           title: "3. Optional Google Analytics",
           items: [
             "Google Analytics 4 is not loaded and receives no analytics request until you actively allow analytics. Rejecting analytics does not restrict the service.",
-            "After consent, we send normalized page views and the product events room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset, and feature_interest. Room creation and join events may include the fixed-category parameters entry_type, has_password, and reason, and room creation also includes experiment (the starting-wheel test group: A, B, or none); share events may include role and method; feature_interest includes feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes, or pro) and placement (settings, history, after_spin, or survey). These parameters do not contain user-provided content. Room URLs are replaced with /r/:room in every event; query strings are removed except utm_* campaign tags that show which link brought a visitor, and room codes, names, passwords, and wheel content are not sent.",
+            "After consent, we send normalized page views and the product events room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset, feature_interest, customize_step, and room_save. Room creation and join events may include the fixed-category parameters entry_type, has_password, and reason, and room creation also includes origin (new, returning, returning_host, former_guest, guest_cta, or unknown); share events may include role and method (copy_link, system_share, or whatsapp); feature_interest includes feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes, or pro) and placement (settings, history, after_spin, or survey); customize_step includes action (apply, skip, or close) and quick_set (names, food, yes_no, tasks, or none); room_save includes role. These parameters do not contain user-provided content. Room URLs are replaced with /r/:room in every event; query strings are removed except utm_* campaign tags that show which link brought a visitor, and room codes, names, passwords, and wheel content are not sent.",
             "Google may process device/browser information, approximate location derived from the connection, IP address during transmission, referrer information, timestamps, and first-party analytics identifiers stored in _ga cookies.",
             "Advertising storage, ad user data, ad personalization, Google Signals, User-ID, and personalized advertising are disabled in our tag configuration.",
           ],
@@ -85,6 +85,7 @@ const documents = {
           items: [
             "People in the same room see display names, room content, and shared results. Suggestions appear without the author's name, but the backend record remains linked to its participant.",
             "Railway processes application, database, and operational data as hosting provider under the production account configuration.",
+            "Cloudflare delivers the site through its network and protects it from attacks; for this it processes IP addresses and request data. Cloudflare Web Analytics counts page visits for us without cookies or identifiers. This is based on our legitimate interests in a secure and reliable service (Article 6(1)(f)); Cloudflare may process data outside the EEA.",
             "Google receives font requests and, only after analytics consent, GA4 data as our analytics provider. The applicable Google contracting entity and subprocessors may process data outside the EEA.",
             "Where data leaves the EEA, safeguards may include adequacy decisions, the EU-US Data Privacy Framework where applicable, and the European Commission's Standard Contractual Clauses. You may request information about relevant safeguards from us.",
           ],
@@ -93,7 +94,7 @@ const documents = {
         {
           title: "6. Retention",
           items: [
-            "Rooms and related database records expire after seven days without activity and are removed by an hourly cleanup; a host may delete a room sooner. Room-session cookies expire after seven days. Before an expired room is removed, it is added to anonymous daily totals: the creation day, whether a password was set, the number of participants, whether the wheel was spun, the starting-wheel test group (A, B, or none), and whether the starting options were ever changed. These totals contain no codes, names, or wheel content.",
+            "Rooms and related database records expire after 14 days without activity (a spin or a change in the room) and are removed by an hourly cleanup; a host may delete a room sooner. Room-session cookies expire 14 days after you last opened the room. Before an expired room is removed, it is added to anonymous daily totals: the creation day, whether a password was set, the number of participants, whether the wheel was spun and whether on more than one day, where the room came from (the category above), whether the starting options were ever changed, and, for rooms from the finished starting-wheel test, its group (A, B, or none). These totals contain no codes, names, or wheel content.",
             "Failed-join records remain only in server memory. Hosting logs and backups follow the configured production-provider retention periods.",
             "Saved room shortcuts, language, and templates remain on the device until removed. The spin sound and holiday snow settings and the record of the feedback survey and coming-soon features you tapped remain until changed or until site data is cleared, including with the Clear data on this device button on the My rooms tab. The consent record expires after 180 days, after which we ask again.",
             "Analytics cookies are configured for no more than 180 days and do not have their expiry extended on later visits. Revoking consent asks the browser to delete GatherWheel's _ga cookies.",
@@ -137,7 +138,7 @@ const documents = {
         {
           title: "2. Necessary cookies and local storage",
           items: [
-            "gatherwheel_session_<room-code> — secure HttpOnly room access token; strictly necessary; expires after seven days.",
+            "gatherwheel_session_<room-code> — secure HttpOnly room access token; strictly necessary; expires 14 days after you last opened the room. When you create a room, the server only checks whether these cookies belong to earlier rooms, to record where the new room came from.",
             "gatherwheel-locale — language preference; localStorage; remains until changed or cleared.",
             "gatherwheel-rooms and legacy gatherwheel-host-rooms — room shortcuts saved at your request; localStorage; until removed or the room expires.",
             "gatherwheel-templates — wheel templates saved on this device; localStorage; until removed.",
@@ -187,7 +188,7 @@ const documents = {
         {
           title: "2. Какие данные мы обрабатываем",
           items: [
-            "Данные комнаты: отображаемое имя, название, варианты колеса, предложения, необязательный пароль, права, временные метки и общие результаты. Пароль хранится только как односторонний Argon2-хеш.",
+            'Данные комнаты: отображаемое имя, название, варианты колеса, предложения, необязательный пароль, права, временные метки и общие результаты. Пароль хранится только как односторонний Argon2-хеш. При создании комнаты также сохраняются язык сайта, чтобы ссылка показывала превью на этом языке, и одна категория того, откуда пришла комната: новый посетитель, вернувшийся организатор, бывший гость, браузер только с истекшими cookie комнат или кнопка "Создать своё колесо" для гостей. Категория определяется по cookie сессий комнат, которые браузер и так отправляет; прежние комнаты с новой не связываются.',
             "Сессия и безопасность: случайный токен комнаты (в базе — только хеш), временные записи IP в памяти для ограничения неудачных входов и возможные технические HTTP-логи хостинга.",
             "На устройстве: язык, сохранённые ссылки на комнаты, шаблоны колеса, настройки звука вращения и праздничного снега, отметка о показе опроса и нажатых анонсах будущих функций, а также запись о согласии на аналитику.",
             "Google Fonts получает IP-адрес и обычные HTTP-метаданные при запросе шрифтов интерфейса.",
@@ -197,7 +198,7 @@ const documents = {
           title: "3. Необязательная Google Analytics",
           items: [
             "GA4 не загружается и не получает аналитических запросов до вашего явного согласия. Отказ не ограничивает сервис.",
-            "После согласия отправляются нормализованные просмотры и продуктовые события room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset и feature_interest. События создания комнаты и присоединения могут содержать параметры с фиксированными категориями entry_type, has_password и reason, событие создания комнаты — также experiment (группа теста стартового колеса: A, B или none), события отправки ссылки — role и method, а feature_interest — feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes или pro) и placement (settings, history, after_spin или survey). Эти параметры не содержат пользовательский контент. URL комнаты заменяется на /r/:room во всех событиях; из параметров запроса сохраняются только метки кампаний utm_*, показывающие, по какой ссылке пришёл посетитель, а коды, имена, пароли и содержимое колеса не отправляются.",
+            "После согласия отправляются нормализованные просмотры и продуктовые события room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset, feature_interest, customize_step и room_save. События создания комнаты и присоединения могут содержать параметры с фиксированными категориями entry_type, has_password и reason, событие создания комнаты также содержит origin (new, returning, returning_host, former_guest, guest_cta или unknown), события отправки ссылки содержат role и method (copy_link, system_share или whatsapp), feature_interest содержит feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes или pro) и placement (settings, history, after_spin или survey), customize_step содержит action (apply, skip или close) и quick_set (names, food, yes_no, tasks или none), а room_save содержит role. Эти параметры не содержат пользовательский контент. URL комнаты заменяется на /r/:room во всех событиях; из параметров запроса сохраняются только метки кампаний utm_*, показывающие, по какой ссылке пришёл посетитель, а коды, имена, пароли и содержимое колеса не отправляются.",
             "Google может обработать данные устройства и браузера, приблизительное местоположение, IP при передаче, источник перехода, время и идентификаторы в first-party cookies _ga.",
             "Рекламное хранилище, рекламные пользовательские данные, персонализация рекламы, Google Signals, User-ID и персонализированная реклама отключены.",
           ],
@@ -215,6 +216,7 @@ const documents = {
           items: [
             "Участники комнаты видят имена, содержимое и результаты. Предложение показывается без имени автора, но серверная запись связана с участником.",
             "Railway обрабатывает приложение, базу и технические данные как хостинг-провайдер.",
+            "Cloudflare доставляет сайт через свою сеть и защищает его от атак, для этого обрабатывает IP-адреса и данные запросов. Cloudflare Web Analytics считает для нас посещения страниц без cookie и идентификаторов. Основание: наш законный интерес в безопасном и надёжном сервисе (ст. 6(1)(f)); Cloudflare может обрабатывать данные за пределами ЕЭЗ.",
             "Google получает запросы шрифтов и, только после согласия, данные GA4. Договорная организация Google и субобработчики могут обрабатывать данные за пределами ЕЭЗ.",
             "Для передач из ЕЭЗ могут применяться решения об адекватности, EU-US Data Privacy Framework и Стандартные договорные положения Еврокомиссии. Информацию о гарантиях можно запросить у нас.",
           ],
@@ -223,7 +225,7 @@ const documents = {
         {
           title: "6. Сроки хранения",
           items: [
-            "Комнаты и связанные записи удаляются после семи дней без активности ежечасной очисткой; организатор может удалить раньше. Cookie сессии действует семь дней. Перед удалением истекшая комната добавляется в анонимные суточные итоги: день создания, был ли пароль, число участников, было ли вращение, группа теста стартового колеса (A, B или none) и менялись ли стартовые варианты. В итогах нет кодов, имён и содержимого колеса.",
+            "Комнаты и связанные записи удаляются после 14 дней без активности (вращения или изменения в комнате) ежечасной очисткой; организатор может удалить раньше. Cookie сессии действует 14 дней с последнего открытия комнаты. Перед удалением истекшая комната добавляется в анонимные суточные итоги: день создания, был ли пароль, число участников, было ли вращение и было ли оно в разные дни, откуда пришла комната (категория выше), менялись ли стартовые варианты, а для комнат из завершённого теста стартового колеса и его группа (A, B или none). В итогах нет кодов, имён и содержимого колеса.",
             "Записи неудачных входов существуют только в памяти. Срок логов и резервных копий определяется production-настройками хостинга.",
             "Язык, ссылки и шаблоны остаются на устройстве до удаления. Настройки звука вращения и праздничного снега, отметка о показе опроса и нажатых анонсах хранятся до изменения или очистки данных сайта, в том числе кнопкой очистки данных на вкладке Мои комнаты. Согласие хранится 180 дней, затем запрашивается снова.",
             "Аналитические cookies ограничены 180 днями без продления при повторных визитах. При отзыве браузеру даётся команда удалить cookies _ga GatherWheel.",
@@ -267,7 +269,7 @@ const documents = {
         {
           title: "2. Необходимые cookies и localStorage",
           items: [
-            "gatherwheel_session_<room-code> — защищённый HttpOnly-токен доступа к комнате; строго необходим; семь дней.",
+            "gatherwheel_session_<room-code> — защищённый HttpOnly-токен доступа к комнате; строго необходим; действует 14 дней с последнего открытия комнаты. При создании комнаты сервер только проверяет, относятся ли эти cookie к прежним комнатам, чтобы записать, откуда пришла новая.",
             "gatherwheel-locale — выбор языка; localStorage; до изменения или очистки.",
             "gatherwheel-rooms и legacy gatherwheel-host-rooms — сохранённые по вашему запросу ссылки; localStorage; до удаления или истечения комнаты.",
             "gatherwheel-templates — сохранённые на устройстве шаблоны; localStorage; до удаления.",
@@ -317,7 +319,7 @@ const documents = {
         {
           title: "2. Дані, які ми обробляємо",
           items: [
-            "Дані кімнати: відображуване ім’я, назва, варіанти, пропозиції, необов’язковий пароль, права, час і спільні результати. Пароль зберігається лише як Argon2-хеш.",
+            "Дані кімнати: відображуване ім’я, назва, варіанти, пропозиції, необов’язковий пароль, права, час і спільні результати. Пароль зберігається лише як Argon2-хеш. Під час створення кімнати також зберігаються мова сайту, щоб посилання показувало прев'ю цією мовою, і одна категорія того, звідки кімната: новий відвідувач, організатор, що повернувся, колишній гість, браузер лише з простроченими cookie кімнат або кнопка \"Створити своє колесо\" для гостей. Категорію визначаємо за cookie сесій кімнат, які браузер і так надсилає; попередні кімнати з новою не пов'язуються.",
             "Сесія й безпека: випадковий токен (у базі лише хеш), тимчасові IP-записи в пам’яті проти невдалих входів і можливі HTTP-логи хостингу.",
             "На пристрої: мова, збережені кімнати, шаблони, налаштування звуку обертання та святкового снігу, позначка про показ опитування й натиснуті анонси майбутніх функцій та запис згоди. Google Fonts отримує IP й звичайні HTTP-метадані при запиті шрифтів.",
           ],
@@ -326,7 +328,7 @@ const documents = {
           title: "3. Необов’язкова Google Analytics",
           items: [
             "GA4 не завантажується до активної згоди; відмова не обмежує сервіс.",
-            "Після згоди надсилаються нормалізовані перегляди та продуктові події room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset і feature_interest. Події створення кімнати та приєднання можуть містити параметри з фіксованими категоріями entry_type, has_password і reason, подія створення кімнати — також experiment (група тесту стартового колеса: A, B або none), події надсилання посилання — role і method, а feature_interest — feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes або pro) і placement (settings, history, after_spin або survey). Ці параметри не містять користувацького вмісту. URL кімнати стає /r/:room в усіх подіях; з параметрів запиту зберігаються лише мітки кампаній utm_*, що показують, за яким посиланням прийшов відвідувач, а коди, імена, паролі та вміст колеса не передаються.",
+            "Після згоди надсилаються нормалізовані перегляди та продуктові події room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset, feature_interest, customize_step і room_save. Події створення кімнати та приєднання можуть містити параметри з фіксованими категоріями entry_type, has_password і reason, подія створення кімнати також містить origin (new, returning, returning_host, former_guest, guest_cta або unknown), події надсилання посилання містять role і method (copy_link, system_share або whatsapp), feature_interest містить feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes або pro) і placement (settings, history, after_spin або survey), customize_step містить action (apply, skip або close) і quick_set (names, food, yes_no, tasks або none), а room_save містить role. Ці параметри не містять користувацького вмісту. URL кімнати стає /r/:room в усіх подіях; з параметрів запиту зберігаються лише мітки кампаній utm_*, що показують, за яким посиланням прийшов відвідувач, а коди, імена, паролі та вміст колеса не передаються.",
             "Google може обробити дані пристрою/браузера, приблизне місце, IP під час передачі, джерело, час та _ga-ідентифікатори. Рекламні режими, Google Signals, User-ID і персоналізацію вимкнено.",
           ],
         },
@@ -343,6 +345,7 @@ const documents = {
           items: [
             "Учасники бачать імена, вміст і результати; пропозиція без імені все одно пов’язана з учасником у backend.",
             "Railway обробляє дані як хостинг. Google отримує запити шрифтів і після згоди GA4; його субобробники можуть працювати поза ЄЕЗ.",
+            "Cloudflare доставляє сайт через свою мережу й захищає його від атак, для цього обробляє IP-адреси та дані запитів. Cloudflare Web Analytics рахує для нас відвідування сторінок без cookie та ідентифікаторів. Підстава: наш законний інтерес у безпечному й надійному сервісі (ст. 6(1)(f)); Cloudflare може обробляти дані поза ЄЕЗ.",
             "Передачі можуть спиратися на рішення про адекватність, EU-US Data Privacy Framework і Стандартні договірні положення Єврокомісії.",
           ],
           links: googleLinks,
@@ -350,7 +353,7 @@ const documents = {
         {
           title: "6. Зберігання",
           items: [
-            "Кімнати видаляються після семи днів без активності; cookie сесії — сім днів. Перед видаленням кімната, строк якої минув, додається до анонімних добових підсумків: день створення, чи був пароль, кількість учасників, чи крутили колесо, група тесту стартового колеса (A, B або none) і чи змінювали стартові варіанти. Підсумки не містять кодів, імен і вмісту колеса. Логи та backups залежать від production-хостингу.",
+            "Кімнати видаляються після 14 днів без активності (обертання чи змін у кімнаті); cookie сесії діє 14 днів від останнього відкриття кімнати. Перед видаленням кімната, строк якої минув, додається до анонімних добових підсумків: день створення, чи був пароль, кількість учасників, чи крутили колесо і чи в різні дні, звідки кімната (категорія вище), чи змінювали стартові варіанти, а для кімнат із завершеного тесту стартового колеса ще й його група (A, B або none). Підсумки не містять кодів, імен і вмісту колеса. Логи та backups залежать від production-хостингу.",
             "Локальні налаштування — до видалення; згода — 180 днів. Налаштування звуку обертання та святкового снігу й позначка про опитування та анонси зберігаються до зміни або очищення даних сайту, зокрема кнопкою очищення даних на вкладці Мої кімнати. _ga cookies — до 180 днів без поновлення; при відкликанні їх видалення запитується.",
             "Дані користувачів і подій GA4 передбачено зберігати два місяці; агреговані звіти або законні/безпекові записи Google можуть існувати довше.",
           ],
@@ -390,7 +393,7 @@ const documents = {
         {
           title: "2. Необхідні cookies і localStorage",
           items: [
-            "gatherwheel_session_<room-code> — захищений HttpOnly-токен кімнати; необхідний; 7 днів.",
+            "gatherwheel_session_<room-code> — захищений HttpOnly-токен кімнати; необхідний; діє 14 днів від останнього відкриття кімнати. Під час створення кімнати сервер лише перевіряє, чи належать ці cookie попереднім кімнатам, щоб записати, звідки нова.",
             "gatherwheel-locale — мова; до зміни/очищення. gatherwheel-rooms і legacy gatherwheel-host-rooms — збережені посилання; до видалення/завершення кімнати.",
             "gatherwheel-templates — шаблони до видалення. gatherwheel-consent-v1 — вибір, час і строк; необхідний; 180 днів.",
             "gatherwheel-feedback — чи вже показано опитування «Чого бракує?» і які функції з «Скоро» ви позначили, щоб не питати двічі; localStorage; до очищення.",
@@ -436,7 +439,7 @@ const documents = {
         {
           title: "2. Verarbeitete Daten",
           items: [
-            "Raumdaten: Anzeigename, Titel, Optionen, Vorschläge, optionales Passwort, Rechte, Zeitpunkte und Ergebnisse. Passwörter werden nur als Argon2-Hash gespeichert.",
+            'Raumdaten: Anzeigename, Titel, Optionen, Vorschläge, optionales Passwort, Rechte, Zeitpunkte und Ergebnisse. Passwörter werden nur als Argon2-Hash gespeichert. Beim Erstellen eines Raums speichern wir außerdem die Sprache der Seite, damit geteilte Links in dieser Sprache angezeigt werden, und eine Kategorie, woher der Raum kommt: neuer Besuch, zurückkehrender Gastgeber, früherer Gast, ein Browser nur mit abgelaufenen Raum-Cookies oder die Schaltfläche "Eigenes Glücksrad erstellen" für Gäste. Die Kategorie ergibt sich aus den Raum-Sitzungscookies, die der Browser ohnehin sendet; frühere Räume werden nicht mit dem neuen verknüpft.',
             "Sitzung/Sicherheit: zufälliges Token (in der Datenbank nur der Hash), temporäre IP-Einträge gegen Fehlversuche und mögliche Hosting-HTTP-Logs.",
             "Auf dem Gerät: Sprache, gespeicherte Räume, Vorlagen, Drehrad-Sound an oder aus, festlicher Schnee an oder aus, ob die Feedback-Umfrage schon angezeigt wurde und welche Demnächst-Funktionen angetippt wurden, sowie Einwilligung. Google Fonts erhält beim Schriftabruf IP-Adresse und übliche HTTP-Metadaten.",
           ],
@@ -445,7 +448,7 @@ const documents = {
           title: "3. Optionales Google Analytics",
           items: [
             "GA4 wird erst nach aktiver Einwilligung geladen; Ablehnung schränkt den Dienst nicht ein.",
-            "Danach senden wir normalisierte Seitenaufrufe sowie die Produktereignisse room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset und feature_interest. Raumerstellungs- und Beitrittsereignisse können die Parameter entry_type, has_password und reason mit festen Kategorien enthalten, die Raumerstellung zusätzlich experiment (Testgruppe des Startrads: A, B oder none); Freigabeereignisse können role und method enthalten; feature_interest enthält feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes oder pro) und placement (settings, history, after_spin oder survey). Diese Parameter enthalten keine von Nutzern eingegebenen Inhalte. Raum-URLs werden in allen Ereignissen zu /r/:room; von Abfrageparametern bleiben nur utm_*-Kampagnenparameter erhalten, die zeigen, über welchen Link jemand kam. Codes, Namen, Passwörter und Radinhalte werden nicht gesendet.",
+            "Danach senden wir normalisierte Seitenaufrufe sowie die Produktereignisse room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset, feature_interest, customize_step und room_save. Raumerstellungs- und Beitrittsereignisse können die Parameter entry_type, has_password und reason mit festen Kategorien enthalten, die Raumerstellung zusätzlich origin (new, returning, returning_host, former_guest, guest_cta oder unknown); Freigabeereignisse können role und method (copy_link, system_share oder whatsapp) enthalten; feature_interest enthält feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes oder pro) und placement (settings, history, after_spin oder survey); customize_step enthält action (apply, skip oder close) und quick_set (names, food, yes_no, tasks oder none); room_save enthält role. Diese Parameter enthalten keine von Nutzern eingegebenen Inhalte. Raum-URLs werden in allen Ereignissen zu /r/:room; von Abfrageparametern bleiben nur utm_*-Kampagnenparameter erhalten, die zeigen, über welchen Link jemand kam. Codes, Namen, Passwörter und Radinhalte werden nicht gesendet.",
             "Google kann Geräte-/Browserdaten, ungefähren Ort, IP bei Übertragung, Referrer, Zeit und _ga-Kennungen verarbeiten. Werbespeicher, Google Signals, User-ID und Personalisierung sind deaktiviert.",
           ],
         },
@@ -462,6 +465,7 @@ const documents = {
           items: [
             "Raumteilnehmer sehen Namen, Inhalte und Ergebnisse; ein namenloser Vorschlag bleibt serverseitig seinem Teilnehmer zugeordnet.",
             "Railway verarbeitet als Hoster. Google erhält Schriftanfragen und nach Einwilligung GA4-Daten; Unterauftragsverarbeiter können außerhalb des EWR sitzen.",
+            "Cloudflare liefert die Seite über sein Netzwerk aus und schützt sie vor Angriffen; dafür verarbeitet Cloudflare IP-Adressen und Anfragedaten. Cloudflare Web Analytics zählt für uns Seitenaufrufe ohne Cookies oder Kennungen. Grundlage ist unser berechtigtes Interesse an einem sicheren, zuverlässigen Dienst (Art. 6 Abs. 1 lit. f DSGVO); Cloudflare kann Daten außerhalb des EWR verarbeiten.",
             "Übermittlungen können auf Angemessenheitsbeschlüssen, dem EU-US Data Privacy Framework und EU-Standardvertragsklauseln beruhen.",
           ],
           links: googleLinks,
@@ -469,7 +473,7 @@ const documents = {
         {
           title: "6. Speicherdauer",
           items: [
-            "Räume werden nach sieben inaktiven Tagen gelöscht; Sitzungscookies gelten sieben Tage. Vor dem Löschen wird ein abgelaufener Raum in anonyme Tagessummen übernommen: Erstellungstag, ob ein Passwort gesetzt war, Teilnehmerzahl, ob gedreht wurde, die Testgruppe des Startrads (A, B oder none) und ob die Startoptionen geändert wurden. Diese Summen enthalten keine Codes, Namen oder Radinhalte. Logs/Backups richten sich nach dem Produktionshosting.",
+            "Räume werden nach 14 Tagen ohne Aktivität (Drehen oder Änderung im Raum) gelöscht; Sitzungscookies gelten 14 Tage ab dem letzten Öffnen des Raums. Vor dem Löschen wird ein abgelaufener Raum in anonyme Tagessummen übernommen: Erstellungstag, ob ein Passwort gesetzt war, Teilnehmerzahl, ob gedreht wurde und ob an mehr als einem Tag, woher der Raum kam (Kategorie oben), ob die Startoptionen geändert wurden und bei Räumen aus dem beendeten Startrad-Test dessen Gruppe (A, B oder none). Diese Summen enthalten keine Codes, Namen oder Radinhalte. Logs/Backups richten sich nach dem Produktionshosting.",
             "Lokale Daten bleiben bis zur Löschung; Einwilligung 180 Tage. Drehrad-Sound- und Schnee-Einstellung und der Vermerk zu Umfrage und angetippten Demnächst-Funktionen bleiben bis zur Änderung oder Löschung der Websitedaten, auch über die Schaltfläche zum Löschen der Gerätedaten im Tab Meine Räume. _ga-Cookies höchstens 180 Tage ohne Verlängerung und werden beim Widerruf zu löschen versucht.",
             "GA4-Nutzer- und Ereignisdaten sollen zwei Monate gespeichert werden; aggregierte Berichte sowie gesetzlich/sicherheitsbedingt nötige Google-Daten können länger bestehen.",
           ],
@@ -509,7 +513,7 @@ const documents = {
         {
           title: "2. Notwendige Cookies und localStorage",
           items: [
-            "gatherwheel_session_<room-code> — sicheres HttpOnly-Raumtoken; notwendig; 7 Tage.",
+            "gatherwheel_session_<room-code> — sicheres HttpOnly-Raumtoken; notwendig; gilt 14 Tage ab dem letzten Öffnen des Raums. Beim Erstellen eines Raums prüft der Server nur, ob diese Cookies zu früheren Räumen gehören, um festzuhalten, woher der neue Raum kommt.",
             "gatherwheel-locale — Sprache bis Änderung/Löschung. gatherwheel-rooms und legacy gatherwheel-host-rooms — gespeicherte Räume bis Löschung/Ablauf.",
             "gatherwheel-templates — Vorlagen bis Löschung. gatherwheel-consent-v1 — Wahl, Zeitpunkt, Ablauf; notwendig; 180 Tage.",
             "gatherwheel-feedback — ob die Umfrage „Was fehlt?“ schon angezeigt wurde und welche „Demnächst“-Funktionen du angetippt hast, damit wir nicht doppelt fragen; localStorage; bis zur Löschung.",
@@ -555,7 +559,7 @@ const documents = {
         {
           title: "2. 我们处理的数据",
           items: [
-            "房间数据：显示名、标题、转盘选项、建议、可选密码、权限、时间和共享结果。密码仅保存为单向 Argon2 哈希。",
+            "房间数据：显示名、标题、转盘选项、建议、可选密码、权限、时间和共享结果。密码仅保存为单向 Argon2 哈希。创建房间时，我们还会保存网站语言（让分享链接以该语言显示预览），以及房间来源的一个分类：新访客、回访的主持人、以前的参与者、只有过期房间 cookie 的浏览器，或参与者看到的“创建你自己的转盘”按钮。该分类根据浏览器本来就会发送的房间会话 cookie 判断，以前的房间不会与新房间关联。",
             "会话与安全：随机房间令牌（数据库仅存哈希）、用于限制失败登录的临时内存 IP 记录，以及托管方可能生成的 HTTP 日志。",
             "设备数据：语言、已保存房间、模板、转盘声音开关、节日雪花开关、反馈问卷是否已显示、你点过的即将推出功能和分析同意记录。浏览器请求界面字体时，Google Fonts 会收到 IP 和常规 HTTP 元数据。",
           ],
@@ -564,7 +568,7 @@ const documents = {
           title: "3. 可选 Google Analytics",
           items: [
             "你主动同意前不会加载 GA4，也不会发送分析请求；拒绝不会限制服务。",
-            "同意后，我们会发送标准化页面浏览以及 room_create、room_join_start、room_join、room_join_failed、spin_start、share_room、share_room_failed、preset_select、template_select、template_save、elimination_enable、round_reset 和 feature_interest 产品事件。创建房间和加入事件可能包含采用固定分类值的 entry_type、has_password 和 reason 参数，创建房间事件还包含 experiment（初始转盘测试分组：A、B 或 none）；分享事件可能包含 role 和 method 参数；feature_interest 包含 feature（saved_group、permanent_room、split_teams、projector_mode、wheel_themes 或 pro）和 placement（settings、history、after_spin 或 survey）。这些参数不含用户提供的内容。所有事件中的房间路径都改为 /r/:room；查询参数仅保留用于识别访问来源链接的 utm_* 推广参数，不发送房间代码、姓名、密码或转盘内容。",
+            "同意后，我们会发送标准化页面浏览以及 room_create、room_join_start、room_join、room_join_failed、spin_start、share_room、share_room_failed、preset_select、template_select、template_save、elimination_enable、round_reset、feature_interest、customize_step 和 room_save 产品事件。创建房间和加入事件可能包含采用固定分类值的 entry_type、has_password 和 reason 参数，创建房间事件还包含 origin（new、returning、returning_host、former_guest、guest_cta 或 unknown）；分享事件可能包含 role 和 method（copy_link、system_share 或 whatsapp）参数；feature_interest 包含 feature（saved_group、permanent_room、split_teams、projector_mode、wheel_themes 或 pro）和 placement（settings、history、after_spin 或 survey）；customize_step 包含 action（apply、skip 或 close）和 quick_set（names、food、yes_no、tasks 或 none）；room_save 包含 role。这些参数不含用户提供的内容。所有事件中的房间路径都改为 /r/:room；查询参数仅保留用于识别访问来源链接的 utm_* 推广参数，不发送房间代码、姓名、密码或转盘内容。",
             "Google 可能处理设备/浏览器、连接时 IP、推断的大致位置、来源、时间及 _ga 标识。广告存储、Google Signals、User-ID 和个性化均已关闭。",
           ],
         },
@@ -581,6 +585,7 @@ const documents = {
           items: [
             "同房间参与者可见姓名、内容和结果；不显示作者姓名的建议在服务器仍与参与者关联。",
             "Railway 作为托管方处理数据。Google 接收字体请求，并仅在同意后接收 GA4 数据；其分处理者可能位于欧洲经济区外。",
+            "Cloudflare 通过其网络提供本网站并防御攻击，为此会处理 IP 地址和请求数据。Cloudflare Web Analytics 在不使用 cookie 或标识符的情况下为我们统计页面访问。依据是我们对安全可靠服务的正当利益（第 6(1)(f) 条）；Cloudflare 可能在欧洲经济区外处理数据。",
             "跨境保障可包括充分性决定、EU-US Data Privacy Framework 和欧盟标准合同条款。",
           ],
           links: googleLinks,
@@ -588,7 +593,7 @@ const documents = {
         {
           title: "6. 保留期限",
           items: [
-            "房间闲置七天后删除；会话 cookie 七天。过期房间删除前会计入匿名每日汇总：创建日期、是否设置密码、参与人数、是否转动过转盘、初始转盘测试分组（A、B 或 none）以及初始选项是否被修改过。汇总不含房间代码、姓名或转盘内容。日志和备份期限取决于生产托管设置。",
+            "房间在 14 天没有活动（转动或修改）后删除；会话 cookie 在最后一次打开房间后 14 天到期。过期房间删除前会计入匿名每日汇总：创建日期、是否设置密码、参与人数、是否转动过转盘以及是否在不同的日子转动过、房间来源（上述分类）、初始选项是否被修改过，以及已结束的初始转盘测试中房间所属的分组（A、B 或 none）。汇总不含房间代码、姓名或转盘内容。日志和备份期限取决于生产托管设置。",
             "本地设置保留至删除；同意记录 180 天。转盘声音开关、节日雪花开关以及问卷和即将推出功能的点击记录保留至更改或清除网站数据，包括在我的房间页中清除此设备上的数据。_ga cookies 最长 180 天且回访不延长；撤回时会尝试删除。",
             "GA4 用户和事件级数据计划保留两个月；汇总报告或 Google 因法律/安全需保留的数据可能更久。",
           ],
@@ -624,7 +629,7 @@ const documents = {
         {
           title: "2. 必要 cookies 与 localStorage",
           items: [
-            "gatherwheel_session_<room-code>——安全 HttpOnly 房间令牌；必要；7 天。",
+            "gatherwheel_session_<room-code>——安全 HttpOnly 房间令牌；必要；在最后一次打开房间后 14 天到期。创建房间时，服务器只检查这些 cookie 是否属于以前的房间，用于记录新房间的来源。",
             "gatherwheel-locale——语言，至更改/清除。gatherwheel-rooms 与旧 gatherwheel-host-rooms——主动保存的房间，至删除/过期。",
             "gatherwheel-templates——模板，至删除。gatherwheel-consent-v1——选择、时间与到期；必要；180 天。",
             "gatherwheel-feedback——是否已显示“还缺什么？”问卷，以及你点过哪些“即将推出”功能，以免重复询问；localStorage；至清除。",

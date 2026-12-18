@@ -1,11 +1,12 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import type { ShareMethod } from "@/shared/lib/analytics";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { useI18n } from "@/shared/lib/i18n";
 import { useModalLayer } from "@/shared/lib/modal-layer";
 import { roomPath } from "@/shared/lib/router";
 import { QrCode } from "@/shared/ui/qr-code";
 
-export type InviteShareMethod = "copy_link" | "system_share";
+export type InviteShareMethod = ShareMethod;
 export type InviteDialogVariant = "created" | "share";
 export type InviteCustomizeStep = (controls: {
   next: () => void;
@@ -14,6 +15,7 @@ export type InviteCustomizeStep = (controls: {
 
 export function InviteRoomDialog({
   code,
+  title,
   variant,
   guestCount,
   onClose,
@@ -22,6 +24,8 @@ export function InviteRoomDialog({
   customizeStep,
 }: {
   code: string;
+  // The room title goes into the message a host sends, next to the link.
+  title: string;
   variant: InviteDialogVariant;
   guestCount: number;
   onClose: () => void;
@@ -45,6 +49,11 @@ export function InviteRoomDialog({
   // The marker lets join analytics tell QR scans apart from shared links.
   const qrUrl = `${roomUrl}?via=qr`;
   const canShare = typeof navigator.share === "function";
+  // A message in the sender's language, so a friend sees what the link is before opening it.
+  const shareText = t("inviteShareText", { title });
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${roomUrl}`)}`;
+  // Until someone joins, sending the link is the main thing to do here.
+  const waitingForGuests = guestCount === 0;
 
   const isTopLayer = useModalLayer();
 
@@ -63,7 +72,7 @@ export function InviteRoomDialog({
 
       const controls = Array.from(
         modalRef.current.querySelectorAll<HTMLElement>(
-          "button:not([disabled]):not([tabindex='-1']), input, textarea",
+          "button:not([disabled]):not([tabindex='-1']), a[href], input, textarea",
         ),
       );
       const first = controls[0];
@@ -125,7 +134,7 @@ export function InviteRoomDialog({
 
   const shareLink = async () => {
     try {
-      await navigator.share({ url: roomUrl });
+      await navigator.share({ text: shareText, url: roomUrl });
       onShared("system_share");
     } catch {
       // Closing the system share sheet also rejects; nothing to report.
@@ -196,15 +205,27 @@ export function InviteRoomDialog({
               </div>
             </div>
 
-            {canShare && (
-              <button
-                className="secondary-button invite-share-button"
-                type="button"
-                onClick={() => void shareLink()}
+            <div className="invite-share-actions">
+              {canShare && (
+                <button
+                  className={`${waitingForGuests ? "primary-button" : "secondary-button"} invite-share-button`}
+                  type="button"
+                  onClick={() => void shareLink()}
+                >
+                  {t("share")}
+                </button>
+              )}
+              <a
+                className="secondary-button invite-whatsapp-button"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onShared("whatsapp")}
               >
-                {t("share")}
-              </button>
-            )}
+                <WhatsAppIcon />
+                <span>WhatsApp</span>
+              </a>
+            </div>
 
             <p
               className={`invite-joined ${guestCount > 0 ? "active" : ""}`}
@@ -214,15 +235,35 @@ export function InviteRoomDialog({
               {t("guestsJoined", { count: guestCount })}
             </p>
 
-            <button className="primary-button" type="button" onClick={onClose}>
-              <span>{guestCount > 0 ? t("goToWheel") : t("spinSolo")}</span>
-              <span className="button-arrow" aria-hidden="true">
-                ↗
-              </span>
-            </button>
+            {waitingForGuests ? (
+              <button
+                className="text-button invite-solo-button"
+                type="button"
+                onClick={onClose}
+              >
+                {t("spinSolo")}
+              </button>
+            ) : (
+              <button className="primary-button" type="button" onClick={onClose}>
+                <span>{t("goToWheel")}</span>
+                <span className="button-arrow" aria-hidden="true">
+                  ↗
+                </span>
+              </button>
+            )}
           </>
         )}
       </div>
     </div>
+  );
+}
+
+// A plain chat bubble: the button names WhatsApp, the icon only marks it as a messenger.
+function WhatsAppIcon() {
+  return (
+    <svg className="invite-whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2Z" />
+      <path d="M9.1 7.9c.3-.3.7-.3.9 0l1 1.6c.2.3.1.7-.1.9l-.6.6c.6 1.3 1.6 2.3 2.9 2.9l.6-.6c.2-.2.6-.3.9-.1l1.6 1c.3.2.3.6 0 .9l-.8.8c-.6.6-1.6.7-2.4.3a10 10 0 0 1-4.9-4.9c-.4-.8-.3-1.8.3-2.4Z" />
+    </svg>
   );
 }

@@ -47,7 +47,7 @@ const es: LegalPair = {
       {
         title: "2. Datos que tratamos",
         items: [
-          "Datos de la sala que proporcionas: nombre visible, título de la sala, opciones de la ruleta, sugerencias, contraseña opcional, permisos, marcas de tiempo y resultados compartidos. Las contraseñas solo se almacenan como hashes unidireccionales de Argon2.",
+          'Datos de la sala que proporcionas: nombre visible, título de la sala, opciones de la ruleta, sugerencias, contraseña opcional, permisos, marcas de tiempo y resultados compartidos. Las contraseñas solo se almacenan como hashes unidireccionales de Argon2. Al crear una sala también guardamos el idioma del sitio, para que el enlace compartido muestre la vista previa en ese idioma, y una categoría de dónde viene la sala: visitante nuevo, anfitrión que vuelve, invitado anterior, navegador con solo cookies de salas caducadas o el botón "Crea tu propia ruleta" para invitados. La categoría se obtiene de las cookies de sesión de sala que el navegador ya envía; las salas anteriores no se vinculan con la nueva.',
           "Datos de sesión y seguridad: un token aleatorio de sesión de sala (en la base de datos solo se guarda su hash), registros temporales de IP en memoria para limitar intentos fallidos de acceso y registros HTTP operativos que puede crear el proveedor de alojamiento.",
           "Datos del dispositivo: idioma, accesos directos a salas, plantillas de ruleta, ajustes del sonido de la ruleta y de la nieve festiva, si ya se mostró la encuesta de opinión y qué funciones próximas tocaste, y registro de consentimiento para analítica.",
           "Google Fonts recibe la dirección IP y los metadatos HTTP habituales cuando el navegador solicita las fuentes de la interfaz.",
@@ -57,7 +57,7 @@ const es: LegalPair = {
         title: "3. Google Analytics opcional",
         items: [
           "Google Analytics 4 no se carga ni recibe solicitudes de analítica hasta que lo permites expresamente. Rechazar la analítica no limita el servicio.",
-          "Después del consentimiento enviamos vistas de página normalizadas y los eventos de producto room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset y feature_interest. Los eventos de creación de sala y de acceso pueden incluir los parámetros de categorías fijas entry_type, has_password y reason, y la creación de sala incluye además experiment (grupo de la prueba de la ruleta inicial: A, B o none); los eventos de compartir pueden incluir role y method; feature_interest incluye feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes o pro) y placement (settings, history, after_spin o survey). Estos parámetros no contienen contenido proporcionado por el usuario. Las URL de las salas se sustituyen por /r/:room en todos los eventos; de las cadenas de consulta solo se conservan las etiquetas de campaña utm_*, que indican qué enlace trajo a la visita, y no se envían códigos, nombres, contraseñas ni contenido de la ruleta.",
+          "Después del consentimiento enviamos vistas de página normalizadas y los eventos de producto room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset, feature_interest, customize_step y room_save. Los eventos de creación de sala y de acceso pueden incluir los parámetros de categorías fijas entry_type, has_password y reason, y la creación de sala incluye además origin (new, returning, returning_host, former_guest, guest_cta o unknown); los eventos de compartir pueden incluir role y method (copy_link, system_share o whatsapp); feature_interest incluye feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes o pro) y placement (settings, history, after_spin o survey); customize_step incluye action (apply, skip o close) y quick_set (names, food, yes_no, tasks o none); room_save incluye role. Estos parámetros no contienen contenido proporcionado por el usuario. Las URL de las salas se sustituyen por /r/:room en todos los eventos; de las cadenas de consulta solo se conservan las etiquetas de campaña utm_*, que indican qué enlace trajo a la visita, y no se envían códigos, nombres, contraseñas ni contenido de la ruleta.",
           "Google puede tratar información del dispositivo y navegador, ubicación aproximada derivada de la conexión, la dirección IP durante la transmisión, el referente, marcas de tiempo e identificadores analíticos propios almacenados en cookies _ga.",
           "El almacenamiento publicitario, los datos de usuario para anuncios, la personalización de anuncios, Google Signals, User-ID y la publicidad personalizada están desactivados en nuestra configuración.",
         ],
@@ -75,6 +75,7 @@ const es: LegalPair = {
         items: [
           "Las personas de una misma sala ven los nombres visibles, el contenido de la sala y los resultados compartidos. Las sugerencias aparecen sin el nombre del autor, pero el registro del servidor permanece vinculado a su participante.",
           "Railway trata datos de la aplicación, de la base de datos y operativos como proveedor de alojamiento según la configuración de la cuenta de producción.",
+          "Cloudflare entrega el sitio a través de su red y lo protege de ataques; para ello trata direcciones IP y datos de las solicitudes. Cloudflare Web Analytics cuenta para nosotros las visitas a las páginas sin cookies ni identificadores. La base es nuestro interés legítimo en un servicio seguro y fiable (artículo 6(1)(f)); Cloudflare puede tratar datos fuera del EEE.",
           "Google recibe solicitudes de fuentes y, solo después del consentimiento para analítica, datos de GA4 como proveedor de analítica. La entidad contratante de Google y sus subencargados pueden tratar datos fuera del EEE.",
           "Cuando los datos salen del EEE, las garantías pueden incluir decisiones de adecuación, el Marco de Privacidad de Datos UE-EE. UU. cuando sea aplicable y las cláusulas contractuales tipo de la Comisión Europea. Puedes solicitarnos información sobre las garantías pertinentes.",
         ],
@@ -83,7 +84,7 @@ const es: LegalPair = {
       {
         title: "6. Conservación",
         items: [
-          "Las salas y sus registros de base de datos caducan después de siete días sin actividad y una tarea horaria los elimina; el anfitrión puede eliminar una sala antes. Las cookies de sesión de sala caducan después de siete días. Antes de eliminar una sala caducada, se añade a totales diarios anónimos: día de creación, si tenía contraseña, número de participantes, si se giró la ruleta, el grupo de la prueba de la ruleta inicial (A, B o none) y si se cambiaron las opciones iniciales. Estos totales no contienen códigos, nombres ni contenido de la ruleta.",
+          "Las salas y sus registros de base de datos caducan después de 14 días sin actividad (un giro o un cambio en la sala) y una tarea horaria los elimina; el anfitrión puede eliminar una sala antes. Las cookies de sesión de sala caducan 14 días después de la última vez que abriste la sala. Antes de eliminar una sala caducada, se añade a totales diarios anónimos: día de creación, si tenía contraseña, número de participantes, si se giró la ruleta y si fue en más de un día, de dónde vino la sala (la categoría anterior), si se cambiaron las opciones iniciales y, para salas de la prueba ya terminada de la ruleta inicial, su grupo (A, B o none). Estos totales no contienen códigos, nombres ni contenido de la ruleta.",
           "Los registros de accesos fallidos solo permanecen en la memoria del servidor. Los registros y las copias de seguridad del alojamiento siguen los periodos configurados por el proveedor de producción.",
           "Los accesos a salas, el idioma y las plantillas permanecen en el dispositivo hasta que se eliminan. Los ajustes del sonido de la ruleta y de la nieve festiva y el registro de la encuesta y de las funciones próximas que tocaste permanecen hasta que se cambian o se borran los datos del sitio, por ejemplo con el botón Borrar los datos de este dispositivo en la pestaña Mis salas. El registro de consentimiento caduca después de 180 días y entonces volvemos a solicitarlo.",
           "Las cookies de analítica están configuradas para un máximo de 180 días y su vencimiento no se prolonga en visitas posteriores. Al retirar el consentimiento, se solicita al navegador que elimine las cookies _ga de GatherWheel.",
@@ -127,7 +128,7 @@ const es: LegalPair = {
       {
         title: "2. Cookies necesarias y almacenamiento local",
         items: [
-          "gatherwheel_session_<room-code>: token seguro HttpOnly de acceso a la sala; estrictamente necesario; caduca después de siete días.",
+          "gatherwheel_session_<room-code>: token seguro HttpOnly de acceso a la sala; estrictamente necesario; caduca 14 días después de la última vez que abriste la sala. Al crear una sala, el servidor solo comprueba si estas cookies pertenecen a salas anteriores, para registrar de dónde viene la nueva.",
           "gatherwheel-locale: preferencia de idioma en localStorage; permanece hasta que se cambia o elimina.",
           "gatherwheel-rooms y el antiguo gatherwheel-host-rooms: accesos directos a salas guardados a petición del usuario en localStorage; hasta que se eliminan o caduca la sala.",
           "gatherwheel-templates: plantillas de ruleta guardadas en este dispositivo mediante localStorage; hasta que se eliminan.",
@@ -178,7 +179,7 @@ const pt: LegalPair = {
       {
         title: "2. Dados que tratamos",
         items: [
-          "Dados da sala fornecidos por você: nome de exibição, título da sala, opções da roleta, sugestões, senha opcional, permissões, datas e horários e resultados compartilhados. As senhas são armazenadas somente como hashes Argon2 unidirecionais.",
+          'Dados da sala fornecidos por você: nome de exibição, título da sala, opções da roleta, sugestões, senha opcional, permissões, datas e horários e resultados compartilhados. As senhas são armazenadas somente como hashes Argon2 unidirecionais. Ao criar uma sala, também guardamos o idioma do site, para que o link compartilhado mostre a prévia nesse idioma, e uma categoria de onde a sala veio: visitante novo, anfitrião que voltou, convidado anterior, navegador só com cookies de salas expiradas ou o botão "Crie sua própria roleta" para convidados. A categoria vem dos cookies de sessão de sala que o navegador já envia; salas anteriores não são vinculadas à nova.',
           "Dados de sessão e segurança: um token aleatório de sessão da sala (somente o hash é armazenado no banco de dados), registros temporários de IP na memória usados para limitar tentativas de entrada malsucedidas e logs HTTP operacionais que o provedor de hospedagem pode criar.",
           "Dados no dispositivo: idioma, atalhos de salas salvas, modelos de roleta, configurações do som da roleta e da neve festiva, se a pesquisa de opinião já foi exibida e quais recursos futuros você tocou, e registro do seu consentimento para análise.",
           "O Google Fonts recebe o endereço IP e metadados HTTP comuns quando o navegador solicita as fontes da interface.",
@@ -188,7 +189,7 @@ const pt: LegalPair = {
         title: "3. Google Analytics opcional",
         items: [
           "O Google Analytics 4 não é carregado nem recebe solicitações de análise até que você permita expressamente. Recusar a análise não restringe o serviço.",
-          "Após o consentimento, enviamos visualizações de página normalizadas e os eventos de produto room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset e feature_interest. Eventos de criação de sala e de entrada podem incluir os parâmetros de categorias fixas entry_type, has_password e reason, e a criação de sala inclui também experiment (grupo do teste da roleta inicial: A, B ou none); eventos de compartilhamento podem incluir role e method; feature_interest inclui feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes ou pro) e placement (settings, history, after_spin ou survey). Esses parâmetros não contêm conteúdo fornecido pelo usuário. URLs de salas são substituídas por /r/:room em todos os eventos; dos parâmetros de consulta, mantemos apenas as etiquetas de campanha utm_*, que indicam qual link trouxe a visita, e códigos, nomes, senhas e conteúdo da roleta não são enviados.",
+          "Após o consentimento, enviamos visualizações de página normalizadas e os eventos de produto room_create, room_join_start, room_join, room_join_failed, spin_start, share_room, share_room_failed, preset_select, template_select, template_save, elimination_enable, round_reset, feature_interest, customize_step e room_save. Eventos de criação de sala e de entrada podem incluir os parâmetros de categorias fixas entry_type, has_password e reason, e a criação de sala inclui também origin (new, returning, returning_host, former_guest, guest_cta ou unknown); eventos de compartilhamento podem incluir role e method (copy_link, system_share ou whatsapp); feature_interest inclui feature (saved_group, permanent_room, split_teams, projector_mode, wheel_themes ou pro) e placement (settings, history, after_spin ou survey); customize_step inclui action (apply, skip ou close) e quick_set (names, food, yes_no, tasks ou none); room_save inclui role. Esses parâmetros não contêm conteúdo fornecido pelo usuário. URLs de salas são substituídas por /r/:room em todos os eventos; dos parâmetros de consulta, mantemos apenas as etiquetas de campanha utm_*, que indicam qual link trouxe a visita, e códigos, nomes, senhas e conteúdo da roleta não são enviados.",
           "O Google pode tratar informações do dispositivo e navegador, localização aproximada derivada da conexão, endereço IP durante a transmissão, referenciador, datas e horários e identificadores analíticos próprios armazenados em cookies _ga.",
           "Armazenamento de publicidade, dados de usuário para anúncios, personalização de anúncios, Google Signals, User-ID e publicidade personalizada estão desativados na configuração da nossa tag.",
         ],
@@ -206,6 +207,7 @@ const pt: LegalPair = {
         items: [
           "As pessoas na mesma sala veem nomes de exibição, conteúdo da sala e resultados compartilhados. As sugestões aparecem sem o nome do autor, mas o registro no servidor permanece vinculado ao participante.",
           "A Railway trata dados da aplicação, do banco de dados e operacionais como provedora de hospedagem, conforme a configuração da conta de produção.",
+          "A Cloudflare entrega o site pela sua rede e o protege contra ataques; para isso, trata endereços IP e dados das solicitações. O Cloudflare Web Analytics conta para nós as visitas às páginas sem cookies nem identificadores. A base é nosso interesse legítimo em um serviço seguro e confiável (artigo 6(1)(f)); a Cloudflare pode tratar dados fora do EEE.",
           "O Google recebe solicitações de fontes e, somente após o consentimento para análise, dados do GA4 como nosso provedor de análise. A entidade contratante do Google e seus suboperadores podem tratar dados fora do EEE.",
           "Quando os dados saem do EEE, as garantias podem incluir decisões de adequação, o Quadro de Privacidade de Dados UE–EUA quando aplicável e as cláusulas contratuais-padrão da Comissão Europeia. Você pode nos solicitar informações sobre as garantias relevantes.",
         ],
@@ -214,7 +216,7 @@ const pt: LegalPair = {
       {
         title: "6. Retenção",
         items: [
-          "Salas e registros relacionados no banco de dados expiram após sete dias sem atividade e são removidos por uma limpeza executada a cada hora; o anfitrião pode excluir a sala antes. Cookies de sessão da sala expiram após sete dias. Antes de uma sala expirada ser removida, ela é somada a totais diários anônimos: dia de criação, se havia senha, número de participantes, se a roleta foi girada, o grupo do teste da roleta inicial (A, B ou none) e se as opções iniciais foram alteradas. Esses totais não contêm códigos, nomes nem conteúdo da roleta.",
+          "Salas e registros relacionados no banco de dados expiram após 14 dias sem atividade (um giro ou uma alteração na sala) e são removidos por uma limpeza executada a cada hora; o anfitrião pode excluir a sala antes. Cookies de sessão da sala expiram 14 dias depois da última vez que você abriu a sala. Antes de uma sala expirada ser removida, ela é somada a totais diários anônimos: dia de criação, se havia senha, número de participantes, se a roleta foi girada e se foi em mais de um dia, de onde a sala veio (a categoria acima), se as opções iniciais foram alteradas e, para salas do teste já encerrado da roleta inicial, o seu grupo (A, B ou none). Esses totais não contêm códigos, nomes nem conteúdo da roleta.",
           "Registros de entradas malsucedidas permanecem somente na memória do servidor. Logs e backups de hospedagem seguem os prazos de retenção configurados pelo provedor de produção.",
           "Atalhos de salas, idioma e modelos permanecem no dispositivo até serem removidos. As configurações do som da roleta e da neve festiva e o registro da pesquisa e dos recursos futuros que você tocou permanecem até serem alterados ou até os dados do site serem apagados, inclusive pelo botão Limpar os dados deste dispositivo na aba Minhas salas. O registro de consentimento expira após 180 dias; depois disso, solicitamos a escolha novamente.",
           "Cookies de análise são configurados para no máximo 180 dias e sua validade não é prorrogada em visitas posteriores. A retirada do consentimento solicita ao navegador que exclua os cookies _ga do GatherWheel.",
@@ -258,7 +260,7 @@ const pt: LegalPair = {
       {
         title: "2. Cookies necessários e armazenamento local",
         items: [
-          "gatherwheel_session_<room-code> — token seguro HttpOnly de acesso à sala; estritamente necessário; expira após sete dias.",
+          "gatherwheel_session_<room-code> — token seguro HttpOnly de acesso à sala; estritamente necessário; expira 14 dias depois da última vez que você abriu a sala. Ao criar uma sala, o servidor apenas verifica se esses cookies pertencem a salas anteriores, para registrar de onde a nova sala veio.",
           "gatherwheel-locale — preferência de idioma no localStorage; permanece até ser alterada ou removida.",
           "gatherwheel-rooms e o antigo gatherwheel-host-rooms — atalhos de salas salvos a seu pedido no localStorage; até serem removidos ou a sala expirar.",
           "gatherwheel-templates — modelos de roleta salvos neste dispositivo no localStorage; até serem removidos.",
@@ -324,7 +326,7 @@ const ja: LegalPair = {
       {
         title: "2. 取り扱うデータ",
         items: [
-          "入力されたルームデータ：表示名、ルーム名、ルーレットの選択肢、提案、任意のパスワード、権限、日時情報、共有された抽選結果。パスワードは一方向のArgon2ハッシュとしてのみ保存されます。",
+          "入力されたルームデータ：表示名、ルーム名、ルーレットの選択肢、提案、任意のパスワード、権限、日時情報、共有された抽選結果。パスワードは一方向のArgon2ハッシュとしてのみ保存されます。ルーム作成時には、共有リンクのプレビューをその言語で表示するためのサイトの言語と、ルームの由来を示す1つの区分（新しい訪問者、再訪したホスト、以前の参加者、期限切れのルームCookieだけを持つブラウザ、参加者向けの「自分のルーレットを作る」ボタン）も保存します。区分はブラウザがもともと送信するルームセッションCookieから判断し、以前のルームを新しいルームと結び付けることはありません。",
           "セッションおよびセキュリティデータ：ランダムなルームセッショントークン（データベースにはハッシュのみを保存）、参加失敗の回数制限に使用する一時的なメモリー内IP記録、およびホスティング事業者が作成する場合がある運用HTTPログ。",
           "端末上のデータ：言語、保存したルームのショートカット、ルーレットのテンプレート、回転音と季節の雪の設定、「足りないものは？」アンケートの表示有無とタップした「近日公開」の機能、アクセス解析への同意記録。",
           "ブラウザーが画面表示用フォントを要求すると、Google FontsはIPアドレスと通常のHTTPメタデータを受信します。",
@@ -334,7 +336,7 @@ const ja: LegalPair = {
         title: "3. 任意のGoogle Analytics",
         items: [
           "アクセス解析を明示的に許可するまで、Google Analytics 4は読み込まれず、解析リクエストも受信しません。拒否してもサービスの利用は制限されません。",
-          "同意後、正規化したページビューと、room_create、room_join_start、room_join、room_join_failed、spin_start、share_room、share_room_failed、preset_select、template_select、template_save、elimination_enable、round_reset、feature_interestの各プロダクトイベントを送信します。ルーム作成イベントと参加イベントには固定カテゴリのentry_type、has_password、reasonが、ルーム作成イベントにはさらにexperiment（初期ルーレットのテストグループ：A、B、none）が、共有イベントにはroleとmethodが、feature_interestにはfeature（saved_group、permanent_room、split_teams、projector_mode、wheel_themes、pro）とplacement（settings、history、after_spin、survey）が含まれる場合があります。これらのパラメーターにユーザーが入力した内容は含まれません。すべてのイベントでルームURLは/r/:roomに置き換えられます。クエリ文字列は、どのリンクから訪問したかを示すutm_*キャンペーンパラメーターのみを残し、ルームコード、名前、パスワード、ルーレットの内容は送信されません。",
+          "同意後、正規化したページビューと、room_create、room_join_start、room_join、room_join_failed、spin_start、share_room、share_room_failed、preset_select、template_select、template_save、elimination_enable、round_reset、feature_interest、customize_step、room_saveの各プロダクトイベントを送信します。ルーム作成イベントと参加イベントには固定カテゴリのentry_type、has_password、reasonが、ルーム作成イベントにはさらにorigin（new、returning、returning_host、former_guest、guest_cta、unknown）が、共有イベントにはroleとmethod（copy_link、system_share、whatsapp）が、feature_interestにはfeature（saved_group、permanent_room、split_teams、projector_mode、wheel_themes、pro）とplacement（settings、history、after_spin、survey）が、customize_stepにはaction（apply、skip、close）とquick_set（names、food、yes_no、tasks、none）が、room_saveにはroleが含まれる場合があります。これらのパラメーターにユーザーが入力した内容は含まれません。すべてのイベントでルームURLは/r/:roomに置き換えられます。クエリ文字列は、どのリンクから訪問したかを示すutm_*キャンペーンパラメーターのみを残し、ルームコード、名前、パスワード、ルーレットの内容は送信されません。",
           "Googleは、端末やブラウザーの情報、接続から推定したおおよその地域、通信中のIPアドレス、参照元情報、日時情報、および_ga Cookieに保存されるファーストパーティーの解析識別子を取り扱う場合があります。",
           "広告ストレージ、広告用ユーザーデータ、広告のパーソナライズ、Google Signals、User-ID、パーソナライズ広告はタグ設定で無効にしています。",
         ],
@@ -352,6 +354,7 @@ const ja: LegalPair = {
         items: [
           "同じルームの参加者は、表示名、ルームの内容、共有された結果を見ることができます。提案には作成者名が表示されませんが、サーバー上の記録は該当する参加者に関連付けられたままです。",
           "Railwayは、本番アカウントの設定に基づき、ホスティング事業者としてアプリケーション、データベース、運用データを処理します。",
+          "Cloudflareは自社のネットワークを通じて本サイトを配信し、攻撃から保護します。そのためにIPアドレスとリクエストデータを処理します。Cloudflare Web Analyticsは、Cookieや識別子を使わずにページの訪問数を集計します。根拠は、安全で信頼できるサービスを提供するという当方の正当な利益（第6条1項f号）です。CloudflareはEEA外でデータを処理する場合があります。",
           "Googleはフォントのリクエストを受信し、アクセス解析への同意後に限り、解析事業者としてGA4データを受信します。Googleの該当する契約法人および再処理者は、EEA域外でデータを処理する場合があります。",
           "データがEEA域外に移転される場合、十分性認定、該当する場合のEU–USデータプライバシーフレームワーク、欧州委員会の標準契約条項などが保護措置となる場合があります。関連する保護措置の情報は当社に請求できます。",
         ],
@@ -360,7 +363,7 @@ const ja: LegalPair = {
       {
         title: "6. 保存期間",
         items: [
-          "ルームと関連するデータベース記録は、操作がない状態で7日経過すると期限切れとなり、1時間ごとのクリーンアップで削除されます。ホストはそれ以前にルームを削除できます。ルームセッションCookieの有効期間は7日です。期限切れのルームは削除前に匿名の日次集計に加算されます（作成日、パスワードの有無、参加者数、ルーレットを回したかどうか、初期ルーレットのテストグループ（A、B、none）、初期の候補を変更したかどうか）。この集計にルームコード、名前、ルーレットの内容は含まれません。",
+          "ルームと関連するデータベース記録は、操作（回転やルームの変更）がない状態で14日経過すると期限切れとなり、1時間ごとのクリーンアップで削除されます。ホストはそれ以前にルームを削除できます。ルームセッションCookieの有効期間は、最後にルームを開いてから14日です。期限切れのルームは削除前に匿名の日次集計に加算されます（作成日、パスワードの有無、参加者数、ルーレットを回したかどうかと複数の日に回したかどうか、ルームの由来（上記の区分）、初期の候補を変更したかどうか、終了した初期ルーレットのテストのルームについてはそのグループ（A、B、none））。この集計にルームコード、名前、ルーレットの内容は含まれません。",
           "参加失敗の記録はサーバーのメモリー内だけに残ります。ホスティングログとバックアップには、本番環境の事業者に設定された保存期間が適用されます。",
           "保存したルームのショートカット、言語、テンプレートは削除されるまで端末に残ります。回転音と季節の雪の設定と、アンケートおよび「近日公開」のタップの記録は、変更されるか、「マイルーム」タブの「この端末のデータを消去」などでサイトデータが消去されるまで残ります。同意記録は180日後に期限切れとなり、再度選択を求めます。",
           "解析Cookieの有効期間は最長180日に設定され、再訪問時に延長されません。同意を撤回すると、GatherWheelの_ga Cookieを削除するようブラウザーに要求します。",
@@ -404,7 +407,7 @@ const ja: LegalPair = {
       {
         title: "2. 必須Cookieとローカルストレージ",
         items: [
-          "gatherwheel_session_<room-code> — 安全なHttpOnlyルームアクセストークン。厳密に必要。有効期間は7日。",
+          "gatherwheel_session_<room-code> — 安全なHttpOnlyルームアクセストークン。厳密に必要。有効期間は最後にルームを開いてから14日。ルーム作成時、サーバーはこれらのCookieが以前のルームのものかどうかだけを確認し、新しいルームの由来を記録します。",
           "gatherwheel-locale — 言語設定。localStorage。変更または消去されるまで保持。",
           "gatherwheel-roomsおよび旧gatherwheel-host-rooms — 要求により保存したルームのショートカット。localStorage。削除またはルームの期限切れまで保持。",
           "gatherwheel-templates — この端末に保存したルーレットのテンプレート。localStorage。削除されるまで保持。",
@@ -470,7 +473,7 @@ const zhHant: LegalPair = {
       {
         title: "2. 我們處理的資料",
         items: [
-          "你提供的房間資料：顯示名稱、房間名稱、轉盤選項、建議、選填密碼、權限、時間戳記和共享轉動結果。密碼只會以單向 Argon2 雜湊值儲存。",
+          "你提供的房間資料：顯示名稱、房間名稱、轉盤選項、建議、選填密碼、權限、時間戳記和共享轉動結果。密碼只會以單向 Argon2 雜湊值儲存。建立房間時，我們也會儲存網站語言（讓分享連結以該語言顯示預覽），以及房間來源的一個分類：新訪客、回訪的主持人、以前的參與者、只有過期房間 Cookie 的瀏覽器，或參與者看到的「建立你自己的轉盤」按鈕。這個分類依瀏覽器原本就會傳送的房間工作階段 Cookie 判斷，以前的房間不會與新房間建立關聯。",
           "工作階段及保安資料：隨機房間工作階段權杖（資料庫只會儲存其雜湊值）、為限制加入失敗次數而暫存於記憶體的 IP 記錄，以及託管服務供應商可能建立的操作 HTTP 記錄。",
           "裝置上的資料：語言、已儲存的房間捷徑、轉盤範本、轉盤音效設定、節日雪花設定、是否已顯示「還缺什麼？」問卷和你點過的「即將推出」功能，以及你的分析同意記錄。",
           "當瀏覽器要求載入介面字型時，Google Fonts 會接收 IP 位址和一般 HTTP 中繼資料。",
@@ -480,7 +483,7 @@ const zhHant: LegalPair = {
         title: "3. 選用的 Google Analytics",
         items: [
           "在你主動允許分析前，Google Analytics 4 不會載入，也不會收到任何分析要求。拒絕分析不會限制服務功能。",
-          "取得同意後，我們會傳送標準化的頁面瀏覽，以及 room_create、room_join_start、room_join、room_join_failed、spin_start、share_room、share_room_failed、preset_select、template_select、template_save、elimination_enable、round_reset 和 feature_interest 產品事件。建立房間和加入事件可能包含採用固定分類值的 entry_type、has_password 和 reason 參數，建立房間事件還包含 experiment（初始轉盤測試分組：A、B 或 none）；分享事件可能包含 role 和 method；feature_interest 包含 feature（saved_group、permanent_room、split_teams、projector_mode、wheel_themes 或 pro）和 placement（settings、history、after_spin 或 survey）。這些參數不含使用者提供的內容。所有事件中的房間網址都會替換為 /r/:room；查詢字串僅保留用於辨識來源連結的 utm_* 活動參數，房間代碼、名稱、密碼和轉盤內容均不會傳送。",
+          "取得同意後，我們會傳送標準化的頁面瀏覽，以及 room_create、room_join_start、room_join、room_join_failed、spin_start、share_room、share_room_failed、preset_select、template_select、template_save、elimination_enable、round_reset、feature_interest、customize_step 和 room_save 產品事件。建立房間和加入事件可能包含採用固定分類值的 entry_type、has_password 和 reason 參數，建立房間事件還包含 origin（new、returning、returning_host、former_guest、guest_cta 或 unknown）；分享事件可能包含 role 和 method（copy_link、system_share 或 whatsapp）；feature_interest 包含 feature（saved_group、permanent_room、split_teams、projector_mode、wheel_themes 或 pro）和 placement（settings、history、after_spin 或 survey）；customize_step 包含 action（apply、skip 或 close）和 quick_set（names、food、yes_no、tasks 或 none）；room_save 包含 role。這些參數不含使用者提供的內容。所有事件中的房間網址都會替換為 /r/:room；查詢字串僅保留用於辨識來源連結的 utm_* 活動參數，房間代碼、名稱、密碼和轉盤內容均不會傳送。",
           "Google 可能處理裝置和瀏覽器資料、根據連線推算的大概位置、傳輸期間的 IP 位址、來源頁面資料、時間戳記，以及儲存在 _ga Cookie 中的第一方分析識別碼。",
           "我們的標籤設定已停用廣告儲存、廣告使用者資料、廣告個人化、Google Signals、User-ID 和個人化廣告。",
         ],
@@ -498,6 +501,7 @@ const zhHant: LegalPair = {
         items: [
           "同一房間內的人可以看到顯示名稱、房間內容和共享結果。建議不會顯示作者名稱，但後端記錄仍會連結至相應參與者。",
           "Railway 按照正式環境帳戶設定，以託管服務供應商身分處理應用程式、資料庫和操作資料。",
+          "Cloudflare 透過其網路提供本網站並防禦攻擊，為此會處理 IP 位址和請求資料。Cloudflare Web Analytics 在不使用 Cookie 或識別碼的情況下為我們統計頁面造訪次數。依據是我們對安全可靠服務的正當利益（第 6(1)(f) 條）；Cloudflare 可能在歐洲經濟區以外處理資料。",
           "Google 會收到字型要求；只有在你同意分析後，才會以我們的分析服務供應商身分收到 GA4 資料。適用的 Google 合約實體及其次處理者可能在歐洲經濟區以外處理資料。",
           "資料離開歐洲經濟區時，保障措施可能包括充分性決定、適用時的歐盟–美國資料私隱框架，以及歐洲委員會的標準合約條款。你可以向我們索取相關保障措施的資料。",
         ],
@@ -506,7 +510,7 @@ const zhHant: LegalPair = {
       {
         title: "6. 保留期限",
         items: [
-          "房間和相關資料庫記錄在七天沒有活動後到期，並由每小時執行的清理工作移除；主持人也可提早刪除房間。房間工作階段 Cookie 在七天後到期。過期房間刪除前會計入匿名每日彙總：建立日期、是否設定密碼、參與人數、是否轉動過轉盤、初始轉盤測試分組（A、B 或 none）以及初始選項是否曾被修改。彙總不含房間代碼、名稱或轉盤內容。",
+          "房間和相關資料庫記錄在 14 天沒有活動（轉動或修改）後到期，並由每小時執行的清理工作移除；主持人也可提早刪除房間。房間工作階段 Cookie 在最後一次開啟房間後 14 天到期。過期房間刪除前會計入匿名每日彙總：建立日期、是否設定密碼、參與人數、是否轉動過轉盤以及是否在不同日子轉動、房間來源（上述分類）、初始選項是否曾被修改，以及已結束的初始轉盤測試中房間所屬的分組（A、B 或 none）。彙總不含房間代碼、名稱或轉盤內容。",
           "加入失敗記錄只會保留在伺服器記憶體中。託管記錄和備份會按照正式環境供應商設定的保留期限保存。",
           "已儲存的房間捷徑、語言和範本會保留在裝置上，直到被移除。轉盤音效設定、節日雪花設定以及問卷和「即將推出」點擊記錄會保留至變更或清除網站資料，包括在「我的房間」分頁使用「清除此裝置上的資料」。同意記錄在 180 天後到期，屆時我們會再次詢問。",
           "分析 Cookie 的有效期設定為不超過 180 天，日後再次瀏覽也不會延長。撤回同意時，系統會要求瀏覽器刪除 GatherWheel 的 _ga Cookie。",
@@ -550,7 +554,7 @@ const zhHant: LegalPair = {
       {
         title: "2. 必要 Cookie 和本機儲存空間",
         items: [
-          "gatherwheel_session_<room-code>——安全的 HttpOnly 房間存取權杖；絕對必要；七天後到期。",
+          "gatherwheel_session_<room-code>——安全的 HttpOnly 房間存取權杖；絕對必要；在最後一次開啟房間後 14 天到期。建立房間時，伺服器只會檢查這些 Cookie 是否屬於以前的房間，以記錄新房間的來源。",
           "gatherwheel-locale——語言偏好；localStorage；保留至變更或清除。",
           "gatherwheel-rooms 和舊版 gatherwheel-host-rooms——按你的要求儲存的房間捷徑；localStorage；保留至移除或房間到期。",
           "gatherwheel-templates——儲存在此裝置上的轉盤範本；localStorage；保留至移除。",

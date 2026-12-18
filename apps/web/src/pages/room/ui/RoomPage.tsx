@@ -22,10 +22,11 @@ import {
   useRoom,
   Wheel,
 } from "@/entities/room";
-import { trackAnalyticsEvent } from "@/shared/lib/analytics";
+import { type CustomizeQuickSet, trackAnalyticsEvent } from "@/shared/lib/analytics";
 import { readSavedRooms, removeSavedRoom, saveRoom } from "@/entities/saved-room";
 import { LanguageSwitcher } from "@/features/change-language";
 import { isValidSpinDuration, SpinControls } from "@/features/control-spin";
+import { CreateOwnWheelLink } from "@/features/create-own-wheel";
 import {
   CustomizeWheelStep,
   type CustomizeWheelResult,
@@ -103,6 +104,10 @@ export function RoomPage({
     readSavedRooms(window.localStorage).some((room) => room.code === code),
   );
   const [savePromptDismissed, setSavePromptDismissed] = useState(false);
+  // The save prompt waits for the first result someone closes: by then the room proved useful.
+  const [resultSeen, setResultSeen] = useState(false);
+  // The "Make the wheel yours" step reports once how it ended: applied, skipped or closed.
+  const customizeReported = useRef(false);
   const [inviteVariant, setInviteVariant] = useState<InviteDialogVariant | null>(() =>
     showInvite && initialState.role === "HOST" ? "created" : null,
   );
@@ -113,10 +118,15 @@ export function RoomPage({
   const guestCount = state.participants.filter(
     (participant) => participant.role === "GUEST",
   ).length;
+  const customizeShown = inviteVariant === "created" && customizeWheel;
   const closeInvite = useCallback(() => {
+    if (customizeShown && !customizeReported.current) {
+      customizeReported.current = true;
+      trackAnalyticsEvent("customize_step", { action: "close", quick_set: "none" });
+    }
     if (inviteVariant === "created") onInviteClosed?.();
     setInviteVariant(null);
-  }, [inviteVariant, onInviteClosed]);
+  }, [customizeShown, inviteVariant, onInviteClosed]);
   const isSpinning = state.status === "SPINNING";
   const availableOptions = useMemo(
     () => state.options.filter((option) => !option.excluded),
@@ -247,6 +257,11 @@ export function RoomPage({
     if (result.ok) trackAnalyticsEvent("round_reset");
   };
 
+  const closeResult = () => {
+    setResultSeen(true);
+    offerSurvey();
+  };
+
   // Asked once per device, after the host closes a result and the room has a few spins behind it.
   const offerSurvey = () => {
     if (!isHost || surveyOffered.current) return;
@@ -279,20 +294,34 @@ export function RoomPage({
   };
 
   // Only the dialog that opens right after creation starts with tailoring the wheel.
-  const customizeStep: InviteCustomizeStep | undefined =
-    inviteVariant === "created" && customizeWheel
-      ? ({ next, titleId }) => (
-          <CustomizeWheelStep
-            titleId={titleId}
-            onApply={async (labels, noRepeats) => {
-              const result = await applyCustomOptions(labels, noRepeats);
-              if (result.ok) next();
-              return result;
-            }}
-            onSkip={next}
-          />
-        )
-      : undefined;
+  const reportCustomizeStep = (
+    action: "apply" | "skip",
+    quickSet: CustomizeQuickSet,
+  ) => {
+    if (customizeReported.current) return;
+    customizeReported.current = true;
+    trackAnalyticsEvent("customize_step", { action, quick_set: quickSet });
+  };
+
+  const customizeStep: InviteCustomizeStep | undefined = customizeShown
+    ? ({ next, titleId }) => (
+        <CustomizeWheelStep
+          titleId={titleId}
+          onApply={async (labels, noRepeats, quickSet) => {
+            const result = await applyCustomOptions(labels, noRepeats);
+            if (result.ok) {
+              reportCustomizeStep("apply", quickSet);
+              next();
+            }
+            return result;
+          }}
+          onSkip={(quickSet) => {
+            reportCustomizeStep("skip", quickSet);
+            next();
+          }}
+        />
+      )
+    : undefined;
 
   return (
     <main className="room-shell">
@@ -340,6 +369,7 @@ export function RoomPage({
       {inviteVariant && (
         <InviteRoomDialog
           code={state.code}
+          title={state.title}
           variant={inviteVariant}
           guestCount={guestCount}
           onClose={closeInvite}
@@ -349,12 +379,13 @@ export function RoomPage({
         />
       )}
 
-      {!isSaved && !savePromptDismissed && (
+      {!isSaved && !savePromptDismissed && resultSeen && (
         <SaveRoomPrompt
           onSave={() => {
             saveRoom(window.localStorage, state);
             setIsSaved(true);
             setNotice(t("roomSaved"));
+            trackAnalyticsEvent("room_save", { role: isHost ? "host" : "guest" });
           }}
           onDismiss={() => setSavePromptDismissed(true)}
         />
@@ -395,9 +426,11 @@ export function RoomPage({
             resultFooter={
               isHost ? (
                 <FeatureInterestButton feature="split_teams" placement="after_spin" />
-              ) : undefined
+              ) : (
+                <CreateOwnWheelLink />
+              )
             }
-            onResultClose={offerSurvey}
+            onResultClose={closeResult}
             controls={<SnowSwitch />}
           />
 
@@ -418,6 +451,23 @@ export function RoomPage({
             <span className="status-dot" aria-hidden="true" />
             <span>{statusText}</span>
           </div>
+
+          {isHost && guestCount === 0 && (
+            <div className="waiting-guests">
+              <span className="status-dot" aria-hidden="true" />
+              <span className="waiting-guests-text">
+                <strong>{t("waitingGuestsTitle")}</strong>
+                <span>{t("waitingGuestsCopy")}</span>
+              </span>
+              <button
+                className="secondary-button waiting-guests-button"
+                type="button"
+                onClick={() => setInviteVariant("share")}
+              >
+                {t("inviteAction")}
+              </button>
+            </div>
+          )}
 
           <SaveWheelTemplate
             title={state.title}
@@ -1230,6 +1280,7 @@ function GuestProposal({
           </span>
         </button>
       </form>
+      <CreateOwnWheelLink />
       <div className="panel-divider" />
       <MyProposals
         proposals={proposals}

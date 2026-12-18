@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { readableExperimentRows } from "../src/jobs/room-stats-report";
+import {
+  readableExperimentRows,
+  readableSourceRows,
+} from "../src/jobs/room-stats-report";
 
 describe("starting wheel test report", () => {
   it("shows every group per week and a total per group", () => {
@@ -54,5 +57,52 @@ describe("starting wheel test report", () => {
       },
     ]);
     expect(rows).toHaveLength(5);
+  });
+});
+
+describe("room source report", () => {
+  it("relates rooms from the guest button to the guests of the same week", () => {
+    const rows = readableSourceRows(
+      [
+        {
+          week: "2026-12-21",
+          source: "guest_cta",
+          rooms: 15,
+          roomsWithGuests: 9,
+          liveRooms: 6,
+          multiDayRooms: 3,
+        },
+        {
+          week: "2026-12-21",
+          source: "new",
+          rooms: 100,
+          roomsWithGuests: 60,
+          liveRooms: 50,
+          multiDayRooms: 10,
+        },
+      ],
+      new Map([["2026-12-21", 500]]),
+    );
+
+    expect(rows).toEqual([
+      {
+        week: "2026-12-21",
+        source: "guest_cta",
+        rooms: 15,
+        withGuests: "9 (60%)",
+        live: "6 (40%)",
+        multiDay: "3 (20%)",
+        perGuest: "3%",
+      },
+      {
+        week: "2026-12-21",
+        source: "new",
+        rooms: 100,
+        withGuests: "60 (60%)",
+        live: "50 (50%)",
+        multiDay: "10 (10%)",
+        perGuest: "",
+      },
+    ]);
   });
 });

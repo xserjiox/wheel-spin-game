@@ -103,7 +103,7 @@ export const ms = {
     "Tidak. Peserta membuka pautan bilik, memasukkan nama paparan dan boleh terus bermula.",
   faqLifetimeQuestion: "Berapa lama bilik kekal tersedia?",
   faqLifetimeAnswer:
-    "Bilik tamat tempoh selepas tujuh hari tanpa aktiviti. Pintasan bilik yang disimpan hanya kekal dalam pelayar anda.",
+    "Bilik tamat tempoh selepas 14 hari tanpa aktiviti. Pintasan bilik yang disimpan hanya kekal dalam pelayar anda.",
   create: "Cipta",
   join: "Sertai",
   myRooms: "Bilik saya",
@@ -230,7 +230,6 @@ export const ms = {
   noRepeatsEachOnce: "Tanpa ulangan — setiap orang sekali",
   customizeDone: "Siap",
   customizeSkip: "Langkau",
-  starterOptionLabel: "Pilihan {n}",
   featureSoon: "Akan datang",
   featureInterestThanks: "Akan datang! Terima kasih, kami ambil perhatian",
   featureSavedGroup: "Simpan kumpulan ini untuk lain kali",

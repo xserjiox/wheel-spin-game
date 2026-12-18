@@ -9,6 +9,7 @@ import {
 } from "react";
 import { additionalDictionaries } from "./additional-translations";
 import { detectInitialLocale } from "./detect-locale";
+import { growthUi } from "./growth-translations";
 import { homePathForLocale, localeFromHomePath, type Locale } from "./locale";
 import { LOCALE_STORAGE_KEY } from "./storage";
 import { vi } from "./vietnamese-translations";
@@ -311,6 +312,7 @@ const wheelEnhancementUi = {
 const en = {
   ...privacyUi.en,
   ...wheelEnhancementUi.en,
+  ...growthUi.en,
   metaTitle: "Shared Online Wheel for Groups | GatherWheel",
   metaDescription:
     "Create a shared room, invite friends or teammates, and spin one synchronized random wheel together.",
@@ -358,7 +360,7 @@ const en = {
     "No. Participants join with a room link, enter a display name, and can start immediately.",
   faqLifetimeQuestion: "How long does a room stay available?",
   faqLifetimeAnswer:
-    "A room expires after seven days without activity. Saved room shortcuts remain only in your browser.",
+    "A room expires after 14 days without activity. Saved room shortcuts remain only in your browser.",
   create: "Create",
   join: "Join",
   myRooms: "My rooms",
@@ -484,7 +486,6 @@ const en = {
   noRepeatsEachOnce: "No repeats — everyone once",
   customizeDone: "Done",
   customizeSkip: "Skip",
-  starterOptionLabel: "Option {n}",
   featureSoon: "Soon",
   featureInterestThanks: "Coming soon! Thanks — noted.",
   featureSavedGroup: "Save this group for next time",
@@ -650,6 +651,7 @@ type Dictionary = Record<TranslationKey, string>;
 const ru: Dictionary = {
   ...privacyUi.ru,
   ...wheelEnhancementUi.ru,
+  ...growthUi.ru,
   metaTitle: "Общее онлайн-колесо для компании | GatherWheel",
   metaDescription:
     "Создайте общую комнату, пригласите друзей или команду и вместе крутите одно синхронное колесо случайного выбора.",
@@ -696,7 +698,7 @@ const ru: Dictionary = {
     "Нет. Достаточно открыть ссылку на комнату, указать отображаемое имя и присоединиться.",
   faqLifetimeQuestion: "Как долго доступна комната?",
   faqLifetimeAnswer:
-    "Комната удаляется после семи дней без активности. Список сохранённых комнат хранится только в вашем браузере.",
+    "Комната удаляется после 14 дней без активности. Список сохранённых комнат хранится только в вашем браузере.",
   create: "Создать",
   join: "Войти",
   myRooms: "Мои комнаты",
@@ -823,7 +825,6 @@ const ru: Dictionary = {
   noRepeatsEachOnce: "Без повторов — каждого по разу",
   customizeDone: "Готово",
   customizeSkip: "Пропустить",
-  starterOptionLabel: "Вариант {n}",
   featureSoon: "Скоро",
   featureInterestThanks: "Скоро! Спасибо, учтём",
   featureSavedGroup: "Сохранить группу на следующий раз",
@@ -986,6 +987,7 @@ const ru: Dictionary = {
 const uk: Dictionary = {
   ...privacyUi.uk,
   ...wheelEnhancementUi.uk,
+  ...growthUi.uk,
   metaTitle: "Спільне онлайн-колесо для компанії | GatherWheel",
   metaDescription:
     "Створіть спільну кімнату, запросіть друзів або команду та разом крутіть одне синхронне колесо випадкового вибору.",
@@ -1033,7 +1035,7 @@ const uk: Dictionary = {
     "Ні. Достатньо відкрити посилання на кімнату, вказати ім’я та приєднатися.",
   faqLifetimeQuestion: "Як довго доступна кімната?",
   faqLifetimeAnswer:
-    "Кімната видаляється після семи днів без активності. Список збережених кімнат зберігається лише у вашому браузері.",
+    "Кімната видаляється після 14 днів без активності. Список збережених кімнат зберігається лише у вашому браузері.",
   create: "Створити",
   join: "Увійти",
   myRooms: "Мої кімнати",
@@ -1158,7 +1160,6 @@ const uk: Dictionary = {
   noRepeatsEachOnce: "Без повторів — кожного по разу",
   customizeDone: "Готово",
   customizeSkip: "Пропустити",
-  starterOptionLabel: "Варіант {n}",
   featureSoon: "Скоро",
   featureInterestThanks: "Скоро! Дякуємо, врахуємо",
   featureSavedGroup: "Зберегти групу на наступний раз",
@@ -1321,6 +1322,7 @@ const uk: Dictionary = {
 const de: Dictionary = {
   ...privacyUi.de,
   ...wheelEnhancementUi.de,
+  ...growthUi.de,
   metaTitle: "Gemeinsames Online-Glücksrad für Gruppen | GatherWheel",
   metaDescription:
     "Erstelle einen gemeinsamen Raum, lade Freunde oder dein Team ein und dreht zusammen ein synchrones Zufallsrad.",
@@ -1368,7 +1370,7 @@ const de: Dictionary = {
     "Nein. Sie öffnen den Raumlink, geben einen Anzeigenamen ein und können sofort teilnehmen.",
   faqLifetimeQuestion: "Wie lange bleibt ein Raum verfügbar?",
   faqLifetimeAnswer:
-    "Ein Raum läuft nach sieben Tagen ohne Aktivität ab. Gespeicherte Raumverknüpfungen bleiben nur in deinem Browser.",
+    "Ein Raum läuft nach 14 Tagen ohne Aktivität ab. Gespeicherte Raumverknüpfungen bleiben nur in deinem Browser.",
   create: "Erstellen",
   join: "Beitreten",
   myRooms: "Meine Räume",
@@ -1494,7 +1496,6 @@ const de: Dictionary = {
   noRepeatsEachOnce: "Keine Wiederholungen – jede Person einmal",
   customizeDone: "Fertig",
   customizeSkip: "Überspringen",
-  starterOptionLabel: "Option {n}",
   featureSoon: "Demnächst",
   featureInterestThanks: "Kommt bald! Danke, ist notiert.",
   featureSavedGroup: "Gruppe fürs nächste Mal speichern",
@@ -1658,6 +1659,7 @@ const de: Dictionary = {
 const zh: Dictionary = {
   ...privacyUi.zh,
   ...wheelEnhancementUi.zh,
+  ...growthUi.zh,
   metaTitle: "多人共享在线随机转盘 | GatherWheel",
   metaDescription:
     "创建共享房间，邀请好友或团队成员，并一起转动同一个实时同步的随机转盘。",
@@ -1700,7 +1702,7 @@ const zh: Dictionary = {
   faqAccountAnswer: "不需要。打开房间链接、输入显示名称后即可立即加入。",
   faqLifetimeQuestion: "房间会保留多久？",
   faqLifetimeAnswer:
-    "房间在连续七天没有活动后过期。已保存的房间快捷方式只保存在你的浏览器中。",
+    "房间在连续 14 天没有活动后过期。已保存的房间快捷方式只保存在你的浏览器中。",
   create: "创建",
   join: "加入",
   myRooms: "我的房间",
@@ -1820,7 +1822,6 @@ const zh: Dictionary = {
   noRepeatsEachOnce: "不重复——每人一次",
   customizeDone: "完成",
   customizeSkip: "跳过",
-  starterOptionLabel: "选项 {n}",
   featureSoon: "即将推出",
   featureInterestThanks: "即将推出！谢谢，我们记下了",
   featureSavedGroup: "保存这个小组，下次再用",
@@ -1980,12 +1981,12 @@ const dictionaries: Record<Locale, Dictionary> = {
   uk,
   de,
   zh,
-  es: additionalDictionaries.es,
-  pt: additionalDictionaries.pt,
-  ja: additionalDictionaries.ja,
-  "zh-Hant": additionalDictionaries.zhHant,
-  vi,
-  ms,
+  es: { ...additionalDictionaries.es, ...growthUi.es },
+  pt: { ...additionalDictionaries.pt, ...growthUi.pt },
+  ja: { ...additionalDictionaries.ja, ...growthUi.ja },
+  "zh-Hant": { ...additionalDictionaries.zhHant, ...growthUi["zh-Hant"] },
+  vi: { ...vi, ...growthUi.vi },
+  ms: { ...ms, ...growthUi.ms },
 };
 
 // Build-time pre-rendering and the provider share the same typed dictionaries.

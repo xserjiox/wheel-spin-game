@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_OPTIONS } from "../../../shared/config/room.config";
+import { MAX_OPTIONS, ROOM_LOCALES } from "../../../shared/config/room.config";
 import { MAX_DISPLAY_NAME_LENGTH } from "../domain/name-policy";
 import { flattenLineBreaks, hasVisibleText } from "../domain/visible-text";
 
@@ -21,8 +21,8 @@ export const createRoomSchema = z.object({
   title: cleanText(60).default("Кому повезёт?"),
   password: roomPassword.optional().default(""),
   options: z.array(cleanText(80)).min(2).max(100).optional(),
-  // Both candidate starting wheels for the A/B test, sent only when no template was picked.
-  // The server chooses one, so the client cannot steer which group a room lands in.
+  // Clients from the finished starting-wheel A/B test send both wheels instead of options;
+  // a page opened before the update may still do so, and then the standard wheel is used.
   starterWheels: z
     .object({
       standard: z.array(cleanText(80)).min(2).max(MAX_OPTIONS),
@@ -30,6 +30,10 @@ export const createRoomSchema = z.object({
     })
     .optional(),
   selectionMode: z.enum(["REPEAT", "ELIMINATION"]).default("REPEAT"),
+  // The host's site language, for the link preview. Unknown values are dropped, not refused.
+  locale: z.enum(ROOM_LOCALES).optional().catch(undefined),
+  // Set when the host came from the "Create your own wheel" button in someone else's room.
+  origin: z.enum(["guest_cta"]).optional().catch(undefined),
 });
 
 export const joinRoomSchema = z.object({

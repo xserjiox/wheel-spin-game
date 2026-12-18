@@ -9,6 +9,7 @@ import {
 } from "react";
 import { getWheelColorIndexes } from "@/entities/room";
 import { getWheelPresets } from "@/entities/wheel-template";
+import type { CustomizeQuickSet } from "@/shared/lib/analytics";
 import { translateError, useI18n } from "@/shared/lib/i18n";
 import {
   cleanOption,
@@ -22,6 +23,14 @@ import {
 export type CustomizeWheelResult = { ok: true } | { ok: false; error: string };
 
 type QuickSet = "names" | "food" | "yesNo" | "tasks";
+
+// The quick set a host picked last, as a fixed analytics value; "none" if they typed only.
+const QUICK_SET_ANALYTICS: Record<QuickSet, CustomizeQuickSet> = {
+  names: "names",
+  food: "food",
+  yesNo: "yes_no",
+  tasks: "tasks",
+};
 type Row = { id: number; value: string };
 type FocusRequest = { id: number; part: "input" | "remove" };
 
@@ -50,8 +59,12 @@ export function CustomizeWheelStep({
   onSkip,
 }: {
   titleId: string;
-  onApply: (options: string[], noRepeats: boolean) => Promise<CustomizeWheelResult>;
-  onSkip: () => void;
+  onApply: (
+    options: string[],
+    noRepeats: boolean,
+    quickSet: CustomizeQuickSet,
+  ) => Promise<CustomizeWheelResult>;
+  onSkip: (quickSet: CustomizeQuickSet) => void;
 }) {
   const { locale, t } = useI18n();
   const listLabelId = useId();
@@ -62,6 +75,7 @@ export function CustomizeWheelStep({
   const [noRepeats, setNoRepeats] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [lastQuickSet, setLastQuickSet] = useState<CustomizeQuickSet>("none");
   const { options, duplicates, wheelPositions } = useMemo(
     () => reviewOptions(rows.map((row) => row.value)),
     [rows],
@@ -187,6 +201,7 @@ export function CustomizeWheelStep({
       tasks: t("quickSetTasksOptions").split("\n"),
     };
     const next = lists[quickSet].length ? createRows(lists[quickSet]) : emptyRows();
+    setLastQuickSet(QUICK_SET_ANALYTICS[quickSet]);
     setTruncated(false);
     updateRows(
       next,
@@ -198,7 +213,7 @@ export function CustomizeWheelStep({
     if (options.length < 2 || busy) return;
     setBusy(true);
     setError("");
-    const result = await onApply(options, suggestNoRepeats && noRepeats);
+    const result = await onApply(options, suggestNoRepeats && noRepeats, lastQuickSet);
     if (!result.ok) {
       setError(translateError(result.error, t));
       setBusy(false);
@@ -328,7 +343,11 @@ export function CustomizeWheelStep({
           ↗
         </span>
       </button>
-      <button className="text-button customize-skip" type="button" onClick={onSkip}>
+      <button
+        className="text-button customize-skip"
+        type="button"
+        onClick={() => onSkip(lastQuickSet)}
+      >
         {t("customizeSkip")}
       </button>
     </div>
