@@ -28,8 +28,16 @@ import type {
   JoinRoomInput,
   PublicRoomState,
 } from "../contracts/room.contracts";
-import { assignAvailableName, normalizeDisplayName } from "../domain/name-policy";
-import { uniqueOptionLabels } from "../domain/option-labels";
+import {
+  assignAvailableName,
+  cleanDisplayName,
+  normalizeDisplayName,
+} from "../domain/name-policy";
+import {
+  cleanOptionLabel,
+  optionLabelKey,
+  uniqueOptionLabels,
+} from "../domain/option-labels";
 import {
   assignStartingWheelExperiment,
   type StartingWheelExperiment,
@@ -38,10 +46,13 @@ import {
 } from "../domain/starting-wheel-experiment";
 import {
   addOptionWithEqualChance,
+  averageChance,
   calculateFinalRotation,
+  equalChanceWeight,
   type WeightedOption,
   normalizeChanceWeights,
   redistributeChanceWeights,
+  scaleSetAsideWeights,
   selectWeightedIndex,
 } from "../domain/wheel-engine";
 
@@ -60,6 +71,7 @@ const roomStateSelect = {
   code: true,
   title: true,
   selectionMode: true,
+  spinDurationMs: true,
   status: true,
   version: true,
   activeSpinId: true,
@@ -143,7 +155,8 @@ export class RoomsService {
             expiresAt,
             participants: {
               create: {
-                displayName: input.hostName,
+                // The host's name is cleaned like a guest's, so "Al   ex" shows as "Al ex".
+                displayName: cleanDisplayName(input.hostName),
                 normalizedName: normalizeDisplayName(input.hostName),
                 role: ParticipantRole.HOST,
                 sessionHash: session.hash,
@@ -175,11 +188,28 @@ export class RoomsService {
     throw new BadRequestException("Не удалось создать код комнаты");
   }
 
-  async meta(code: string): Promise<{
+  // Codes are matched exactly first. A code typed in another case still finds its room,
+  // as long as exactly one room matches; older codes mix upper and lower case.
+  async resolveCode(code: string): Promise<string> {
+    const exact = await this.prisma.room.findUnique({
+      where: { code },
+      select: { code: true },
+    });
+    if (exact) return exact.code;
+    const matches = await this.prisma.room.findMany({
+      where: { code: { equals: code, mode: "insensitive" } },
+      select: { code: true },
+      take: 2,
+    });
+    return matches.length === 1 ? matches[0].code : code;
+  }
+
+  async meta(rawCode: string): Promise<{
     code: string;
     title: string;
     requiresPassword: boolean;
   }> {
+    const code = await this.resolveCode(rawCode);
     const room = await this.prisma.room.findUnique({
       where: { code },
       select: {
@@ -426,6 +456,7 @@ export class RoomsService {
         participant.role === ParticipantRole.HOST ||
         Boolean(currentParticipant?.canSpin),
       selectionMode: room.selectionMode,
+      spinDurationMs: room.spinDurationMs,
       displayName: participant.displayName,
       participantCount: room.participants.length,
       participants: room.participants.map((roomParticipant) => ({
@@ -434,13 +465,16 @@ export class RoomsService {
           roomParticipant.role === ParticipantRole.HOST || roomParticipant.canSpin,
         online: onlineParticipantIds.has(roomParticipant.id),
       })),
-      options: room.options.map(({ id, label, weight, position, excludedAt }) => ({
-        id,
-        label,
-        weight: Number(weight),
-        position,
-        excluded: Boolean(excludedAt),
-      })),
+      options: room.options.map(
+        ({ id, label, weight, position, excludedAt, chanceLocked }) => ({
+          id,
+          label,
+          weight: Number(weight),
+          position,
+          excluded: Boolean(excludedAt),
+          chanceLocked,
+        }),
+      ),
       proposals:
         participant.role === ParticipantRole.HOST
           ? room.proposals.map(({ id, label, createdAt }) => ({
@@ -532,10 +566,15 @@ export class RoomsService {
         select: { selectionMode: true },
       });
       if (room.selectionMode === selectionMode) return;
-      await tx.option.updateMany({
+      const released = await tx.option.updateMany({
         where: { roomId: participant.roomId, excludedAt: { not: null } },
         data: { excludedAt: null },
       });
+      // Like a new round: released slots come back on the same scale as the others,
+      // so the drawn chance matches the one the wheel shows.
+      if (released.count > 0) {
+        await this.normalizeOptionChances(tx, participant.roomId);
+      }
       await tx.room.update({
         where: { id: participant.roomId },
         data: {
@@ -543,6 +582,21 @@ export class RoomsService {
           version: { increment: 1 },
           ...this.activityData(),
         },
+      });
+    });
+  }
+
+  async updateSpinDuration(
+    participant: SessionParticipant,
+    spinDurationMs: number,
+  ): Promise<void> {
+    this.assertHost(participant);
+    await this.assertRoomActive(participant.roomId);
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockRoom(tx, participant.roomId);
+      await tx.room.update({
+        where: { id: participant.roomId },
+        data: { spinDurationMs, version: { increment: 1 }, ...this.activityData() },
       });
     });
   }
@@ -591,13 +645,15 @@ export class RoomsService {
     });
   }
 
-  async addOption(participant: SessionParticipant, label: string): Promise<void> {
+  async addOption(participant: SessionParticipant, rawLabel: string): Promise<void> {
     this.assertHost(participant);
+    const label = cleanOptionLabel(rawLabel);
     await this.assertEditable(participant.roomId);
     await this.prisma.$transaction(async (tx) => {
       await this.lockRoom(tx, participant.roomId, RoomStatus.LOBBY);
       const count = await tx.option.count({ where: { roomId: participant.roomId } });
       if (count >= MAX_OPTIONS) throw new BadRequestException("Достигнут лимит слотов");
+      await this.assertNewOptionLabel(tx, participant.roomId, label);
       const option = await tx.option.create({
         data: { roomId: participant.roomId, label, position: count },
         select: { id: true },
@@ -641,10 +697,55 @@ export class RoomsService {
     });
   }
 
+  // A chance the host sets by hand locks the slot, so later edits of other slots take
+  // their share from the slots nobody has set yet.
   async updateOptionChance(
     participant: SessionParticipant,
     optionId: string,
     chance: number,
+  ): Promise<void> {
+    await this.setOptionChance(participant, optionId, () => chance, true);
+  }
+
+  // Puts one slot back to the average share and removes its lock.
+  async resetOptionChance(
+    participant: SessionParticipant,
+    optionId: string,
+  ): Promise<void> {
+    await this.setOptionChance(
+      participant,
+      optionId,
+      (activeCount) => averageChance(activeCount),
+      false,
+    );
+  }
+
+  // Removes the lock only: the slot keeps its chance until another edit moves it.
+  async unlockOptionChance(
+    participant: SessionParticipant,
+    optionId: string,
+  ): Promise<void> {
+    this.assertHost(participant);
+    await this.assertEditable(participant.roomId);
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockRoom(tx, participant.roomId, RoomStatus.LOBBY);
+      const unlocked = await tx.option.updateMany({
+        where: { id: optionId, roomId: participant.roomId },
+        data: { chanceLocked: false },
+      });
+      if (unlocked.count !== 1) throw new NotFoundException("Слот не найден");
+      await tx.room.update({
+        where: { id: participant.roomId },
+        data: { version: { increment: 1 }, ...this.activityData() },
+      });
+    });
+  }
+
+  private async setOptionChance(
+    participant: SessionParticipant,
+    optionId: string,
+    chanceFor: (activeCount: number) => number,
+    lock: boolean,
   ): Promise<void> {
     this.assertHost(participant);
     await this.assertEditable(participant.roomId);
@@ -653,30 +754,51 @@ export class RoomsService {
       const options = await tx.option.findMany({
         where: { roomId: participant.roomId, excludedAt: null },
         orderBy: { position: "asc" },
-        select: { id: true, weight: true },
+        select: { id: true, weight: true, chanceLocked: true },
       });
-      if (!options.some((option) => option.id === optionId)) {
+      const target = options.find((option) => option.id === optionId);
+      if (!target) {
         throw new NotFoundException("Слот не найден");
       }
 
-      let distribution: Array<{ id: string; weight: number }>;
-      try {
-        distribution = redistributeChanceWeights(
-          options.map((option) => ({ id: option.id, weight: Number(option.weight) })),
-          optionId,
-          chance,
-        );
-      } catch (error) {
-        if (error instanceof RangeError) {
-          throw new BadRequestException("CHANCE_OUT_OF_RANGE");
-        }
-        throw error;
+      const before = options.map((option) => ({
+        id: option.id,
+        weight: Number(option.weight),
+      }));
+      const lockedIds = new Set(
+        options
+          .filter((option) => option.chanceLocked && option.id !== optionId)
+          .map((option) => option.id),
+      );
+      // A lone slot has nothing to share with: a typed chance is refused as before,
+      // and a reset only removes the lock.
+      if (options.length < 2 && lock) {
+        throw new BadRequestException("CHANCE_OUT_OF_RANGE");
       }
+      if (options.length >= 2) {
+        let distribution: WeightedOption[];
+        try {
+          distribution = redistributeChanceWeights(
+            before,
+            optionId,
+            chanceFor(options.length),
+            lockedIds,
+          );
+        } catch (error) {
+          if (error instanceof RangeError) {
+            throw new BadRequestException("CHANCE_OUT_OF_RANGE");
+          }
+          throw error;
+        }
 
-      for (const option of distribution) {
+        await this.saveOptionWeights(tx, distribution);
+        // Set-aside slots keep their share of the whole wheel, whichever slot was edited.
+        await this.rescaleSetAsideWeights(tx, participant.roomId, before, distribution);
+      }
+      if (Boolean(target.chanceLocked) !== lock) {
         await tx.option.update({
-          where: { id: option.id },
-          data: { weight: option.weight },
+          where: { id: optionId },
+          data: { chanceLocked: lock },
         });
       }
       await tx.room.update({
@@ -692,9 +814,10 @@ export class RoomsService {
     await this.assertEditable(participant.roomId);
     await this.prisma.$transaction(async (tx) => {
       await this.lockRoom(tx, participant.roomId, RoomStatus.LOBBY);
+      const count = await tx.option.count({ where: { roomId: participant.roomId } });
       await tx.option.updateMany({
         where: { roomId: participant.roomId },
-        data: { weight: 1 },
+        data: { weight: equalChanceWeight(count), chanceLocked: false },
       });
       await tx.room.update({
         where: { id: participant.roomId },
@@ -723,6 +846,8 @@ export class RoomsService {
           data: { position: current.position - 1 },
         });
       }
+      // The remaining chances add up to 100 again, in the same proportions.
+      await this.normalizeOptionChances(tx, participant.roomId);
       await tx.room.update({
         where: { id: participant.roomId },
         data: { version: { increment: 1 }, ...this.activityData() },
@@ -747,6 +872,9 @@ export class RoomsService {
       if (pending >= MAX_PENDING_PROPOSALS) {
         throw new BadRequestException("У вас уже 10 предложений на рассмотрении");
       }
+      // The host could never accept a copy of a slot, so the guest learns about it right away.
+      await this.assertNewOptionLabel(tx, participant.roomId, label);
+      await this.assertNewOwnProposalLabel(tx, participant, label);
       await tx.proposal.create({
         data: { roomId: participant.roomId, participantId: participant.id, label },
       });
@@ -765,6 +893,8 @@ export class RoomsService {
     await this.assertAcceptingProposals(participant.roomId);
     await this.prisma.$transaction(async (tx) => {
       await this.lockRoom(tx, participant.roomId);
+      await this.assertNewOptionLabel(tx, participant.roomId, label);
+      await this.assertNewOwnProposalLabel(tx, participant, label, proposalId);
       const result = await tx.proposal.updateMany({
         where: {
           id: proposalId,
@@ -841,15 +971,33 @@ export class RoomsService {
         const count = await tx.option.count({ where: { roomId: participant.roomId } });
         if (count >= MAX_OPTIONS)
           throw new BadRequestException("Достигнут лимит слотов");
+        // The whole review rolls back, so the proposal stays pending for the host to reject.
+        await this.assertNewOptionLabel(tx, participant.roomId, proposal.label);
         const option = await tx.option.create({
           data: {
             roomId: participant.roomId,
-            label: proposal.label,
+            label: cleanOptionLabel(proposal.label),
             position: count,
           },
           select: { id: true },
         });
         await this.giveNewOptionEqualChance(tx, participant.roomId, option.id);
+        // Copies of the idea from other guests can never be added now, so they go too.
+        const key = optionLabelKey(proposal.label);
+        const otherPending = await tx.proposal.findMany({
+          where: {
+            roomId: participant.roomId,
+            status: ProposalStatus.PENDING,
+            id: { not: proposalId },
+          },
+          select: { id: true, label: true },
+        });
+        const copies = otherPending
+          .filter((pending) => optionLabelKey(pending.label) === key)
+          .map((pending) => pending.id);
+        if (copies.length > 0) {
+          await tx.proposal.deleteMany({ where: { id: { in: copies } } });
+        }
       }
       await tx.room.update({
         where: { id: participant.roomId },
@@ -918,7 +1066,7 @@ export class RoomsService {
   async spin(
     participant: SessionParticipant,
     requestId: string,
-    durationMs: number,
+    durationMs?: number,
   ): Promise<PublicRoomState["activeSpin"]> {
     await this.assertRoomActive(participant.roomId);
     await this.assertCanSpin(participant);
@@ -959,6 +1107,12 @@ export class RoomsService {
       if (eligibleOptions.length < 2) {
         throw new BadRequestException("NOT_ENOUGH_AVAILABLE_OPTIONS");
       }
+      // The host may spin with a new length, which becomes the room setting; a leader always
+      // uses the setting, so every spin in the room lasts as long as the host chose.
+      const spinDuration =
+        participant.role === ParticipantRole.HOST && durationMs !== undefined
+          ? durationMs
+          : room.spinDurationMs;
       const optionWeights = eligibleOptions.map((option) => Number(option.weight ?? 1));
       const winnerIndex = selectWeightedIndex(optionWeights);
       const winner = eligibleOptions[winnerIndex];
@@ -966,7 +1120,7 @@ export class RoomsService {
         optionWeights,
         winnerIndex,
         currentRotation: room.currentRotation,
-        durationMs,
+        durationMs: spinDuration,
       });
       const startedAt = new Date(Date.now() + 350);
       const snapshot = eligibleOptions.map(({ id, label, weight, position }) => ({
@@ -985,7 +1139,7 @@ export class RoomsService {
           winnerIndex,
           winnerLabel: winner.label,
           startedAt,
-          durationMs,
+          durationMs: spinDuration,
           finalRotation,
         },
       });
@@ -994,6 +1148,7 @@ export class RoomsService {
         data: {
           activeSpinId: spin.id,
           currentRotation: finalRotation,
+          spinDurationMs: spinDuration,
           version: { increment: 1 },
           ...this.activityData(),
         },
@@ -1189,7 +1344,9 @@ export class RoomsService {
     roomId: string,
   ): Promise<void> {
     const options = await this.findActiveOptionWeights(tx, roomId);
-    await this.saveOptionWeights(tx, normalizeChanceWeights(options));
+    const distribution = normalizeChanceWeights(options);
+    await this.saveOptionWeights(tx, distribution);
+    await this.rescaleSetAsideWeights(tx, roomId, options, distribution);
   }
 
   private async giveNewOptionEqualChance(
@@ -1198,7 +1355,74 @@ export class RoomsService {
     optionId: string,
   ): Promise<void> {
     const options = await this.findActiveOptionWeights(tx, roomId);
-    await this.saveOptionWeights(tx, addOptionWithEqualChance(options, optionId));
+    const distribution = addOptionWithEqualChance(options, optionId);
+    await this.saveOptionWeights(tx, distribution);
+    await this.rescaleSetAsideWeights(
+      tx,
+      roomId,
+      options.filter((option) => option.id !== optionId),
+      distribution,
+    );
+  }
+
+  private async rescaleSetAsideWeights(
+    tx: Prisma.TransactionClient,
+    roomId: string,
+    reference: WeightedOption[],
+    distribution: WeightedOption[],
+  ): Promise<void> {
+    const setAside = await tx.option.findMany({
+      where: { roomId, excludedAt: { not: null } },
+      select: { id: true, weight: true },
+    });
+    if (!setAside.length) return;
+    const current = setAside.map((option) => ({
+      id: option.id,
+      weight: Number(option.weight),
+    }));
+    const scaled = scaleSetAsideWeights(current, reference, distribution);
+    await this.saveOptionWeights(
+      tx,
+      scaled.filter((option, index) => option.weight !== current[index].weight),
+    );
+  }
+
+  private async assertNewOptionLabel(
+    tx: Prisma.TransactionClient,
+    roomId: string,
+    label: string,
+  ): Promise<void> {
+    const key = optionLabelKey(label);
+    const options = await tx.option.findMany({
+      where: { roomId },
+      select: { label: true },
+    });
+    if (options.some((option) => optionLabelKey(option.label) === key)) {
+      throw new BadRequestException("OPTION_ALREADY_EXISTS");
+    }
+  }
+
+  // A guest is told only about a copy of their own pending idea. Other guests' ideas stay hidden
+  // from them, so a copy from someone else is removed when the host adds the first one.
+  private async assertNewOwnProposalLabel(
+    tx: Prisma.TransactionClient,
+    participant: SessionParticipant,
+    label: string,
+    exceptProposalId?: string,
+  ): Promise<void> {
+    const key = optionLabelKey(label);
+    const pending = await tx.proposal.findMany({
+      where: {
+        roomId: participant.roomId,
+        participantId: participant.id,
+        status: ProposalStatus.PENDING,
+        ...(exceptProposalId ? { id: { not: exceptProposalId } } : {}),
+      },
+      select: { label: true },
+    });
+    if (pending.some((proposal) => optionLabelKey(proposal.label) === key)) {
+      throw new BadRequestException("PROPOSAL_ALREADY_EXISTS");
+    }
   }
 
   private async findActiveOptionWeights(
@@ -1242,8 +1466,9 @@ export class RoomsService {
     return { lastActivityAt: now, expiresAt: new Date(now.getTime() + ROOM_TTL_MS) };
   }
 
+  // One case only, without look-alikes (0/O, 1/I), so a code can be read out and typed.
   private generateCode(): string {
-    const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     return Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join(
       "",
     );

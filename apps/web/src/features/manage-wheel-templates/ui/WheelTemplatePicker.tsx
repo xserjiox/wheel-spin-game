@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   getWheelPresetCategoryLabel,
   getWheelPresets,
@@ -6,16 +6,22 @@ import {
   type WheelSetupSelection,
   type WheelTemplate,
   useWheelTemplates,
+  WheelTemplateError,
 } from "@/entities/wheel-template";
 import { trackAnalyticsEvent } from "@/shared/lib/analytics";
 import { useI18n } from "@/shared/lib/i18n";
+import { isBlankText } from "@/shared/lib/text";
 
 type SetupView = "quick" | "scenarios" | "templates";
 
 export function WheelTemplatePicker({
   onTemplateChange,
 }: {
-  onTemplateChange: (selection: WheelSetupSelection | null) => void;
+  // refresh: the same choice again, for a new language or a renamed template.
+  onTemplateChange: (
+    selection: WheelSetupSelection | null,
+    options?: { refresh?: boolean },
+  ) => void;
 }) {
   const { templates, rename, remove } = useWheelTemplates();
   const { locale, t } = useI18n();
@@ -28,23 +34,34 @@ export function WheelTemplatePicker({
   } | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [renameError, setRenameError] = useState("");
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  // The choice applied last, to tell a new pick from a refresh of the same choice
+  // after the language or the saved templates change.
+  const appliedSelection = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected) {
+      appliedSelection.current = null;
+      return;
+    }
+    const key = `${selected.source}:${selected.id}`;
+    const refresh = appliedSelection.current === key;
+    appliedSelection.current = key;
 
     if (selected.source === "preset") {
       const preset = presets.find((candidate) => candidate.id === selected.id);
-      if (preset) onTemplateChange(toPresetSelection(preset));
+      if (preset) onTemplateChange(toPresetSelection(preset), { refresh });
       return;
     }
 
     const template = templates.find((candidate) => candidate.id === selected.id);
     if (template) {
-      onTemplateChange(toTemplateSelection(template));
+      onTemplateChange(toTemplateSelection(template), { refresh });
     } else {
       setSelected(null);
       setRenamingId(null);
-      onTemplateChange(null);
+      onTemplateChange(null, { refresh: true });
     }
   }, [onTemplateChange, presets, selected, templates]);
 
@@ -66,15 +83,43 @@ export function WheelTemplatePicker({
     trackAnalyticsEvent("template_select");
   };
 
-  const submitRename = (event: FormEvent, template: WheelTemplate) => {
-    event.preventDefault();
-    if (!name.trim()) return;
-    rename(template.id, name);
-    setRenamingId(null);
+  const startRename = (template: WheelTemplate) => {
+    setName(template.name);
+    setRenameError("");
+    setConfirmingDeleteId(null);
+    setRenamingId(template.id);
   };
 
+  const submitRename = (template: WheelTemplate) => {
+    if (isBlankText(name)) {
+      setRenameError(t("errorBlankField"));
+      return;
+    }
+    try {
+      rename(template.id, name);
+      setRenamingId(null);
+    } catch (error) {
+      setRenameError(
+        error instanceof WheelTemplateError && error.code === "TEMPLATE_NAME_TAKEN"
+          ? t("errorTemplateNameTaken")
+          : t("templateSaveFailed"),
+      );
+    }
+  };
+
+  // The quick tab offers only the default wheel, so opening it drops a scenario or template
+  // chosen on another tab; otherwise the room would silently start from that choice.
+  const openQuickSetup = () => {
+    setView("quick");
+    if (!selected) return;
+    setSelected(null);
+    setRenamingId(null);
+    onTemplateChange(null, { refresh: true });
+  };
+
+  // Asked inside the card, like the rest of the app, instead of a browser confirm box.
   const deleteTemplate = (template: WheelTemplate) => {
-    if (!window.confirm(t("deleteTemplateConfirm"))) return;
+    setConfirmingDeleteId(null);
     remove(template.id);
     if (selected?.source === "template" && selected.id === template.id) {
       chooseDefault();
@@ -92,7 +137,7 @@ export function WheelTemplatePicker({
       </div>
 
       <div className="wheel-setup-tabs" role="tablist" aria-label={t("wheelSetup")}>
-        <SetupTab active={view === "quick"} onClick={() => setView("quick")}>
+        <SetupTab active={view === "quick"} onClick={openQuickSetup}>
           {t("quickSetup")}
         </SetupTab>
         <SetupTab active={view === "scenarios"} onClick={() => setView("scenarios")}>
@@ -173,20 +218,58 @@ export function WheelTemplatePicker({
                   key={template.id}
                 >
                   {renamingId === template.id ? (
-                    <form onSubmit={(event) => submitRename(event, template)}>
+                    // Not a <form>: the picker sits inside the create-room form, and a nested
+                    // form makes the browser submit the page instead of renaming.
+                    <div
+                      className="template-library-rename"
+                      role="group"
+                      aria-label={t("templateName")}
+                    >
                       <input
                         value={name}
                         maxLength={60}
                         aria-label={t("templateName")}
-                        onChange={(event) => setName(event.target.value)}
+                        aria-invalid={renameError ? true : undefined}
+                        onChange={(event) => {
+                          setName(event.target.value);
+                          setRenameError("");
+                        }}
+                        onKeyDown={(event) => {
+                          // Enter would otherwise create the room.
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            if (!event.nativeEvent.isComposing) submitRename(template);
+                          }
+                          if (event.key === "Escape") {
+                            event.preventDefault();
+                            setRenamingId(null);
+                          }
+                        }}
                         autoFocus
                         required
                       />
-                      <button>{t("saveName")}</button>
+                      <button type="button" onClick={() => submitRename(template)}>
+                        {t("saveName")}
+                      </button>
                       <button type="button" onClick={() => setRenamingId(null)}>
                         {t("cancel")}
                       </button>
-                    </form>
+                      {renameError && (
+                        <p className="form-error" role="alert">
+                          {renameError}
+                        </p>
+                      )}
+                    </div>
+                  ) : confirmingDeleteId === template.id ? (
+                    <div className="template-library-confirm" role="group">
+                      <p>{t("deleteTemplateConfirm")}</p>
+                      <button type="button" onClick={() => deleteTemplate(template)}>
+                        {t("deleteTemplate")}
+                      </button>
+                      <button type="button" onClick={() => setConfirmingDeleteId(null)}>
+                        {t("cancel")}
+                      </button>
+                    </div>
                   ) : (
                     <>
                       <button
@@ -208,16 +291,16 @@ export function WheelTemplatePicker({
                         <b aria-hidden="true">{isSelected ? "✓" : "→"}</b>
                       </button>
                       <div className="template-library-actions">
+                        <button type="button" onClick={() => startRename(template)}>
+                          {t("renameTemplate")}
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
-                            setName(template.name);
-                            setRenamingId(template.id);
+                            setRenamingId(null);
+                            setConfirmingDeleteId(template.id);
                           }}
                         >
-                          {t("renameTemplate")}
-                        </button>
-                        <button type="button" onClick={() => deleteTemplate(template)}>
                           {t("deleteTemplate")}
                         </button>
                       </div>

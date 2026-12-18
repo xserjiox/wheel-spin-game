@@ -1,0 +1,287 @@
+/* Holiday theme: snow, string lights, the Santa hat and the snow controls.
+   Everything here only shows during the holiday season (see shared/lib/holiday).
+   Animations change only opacity and transform of whole boxes, which the browser runs
+   without repainting the page, so phones stay smooth. */
+
+/* Snow falls behind the page: the page becomes its own layer, the canvas sits under it.
+   The canvas sets its own size in pixels. */
+body.has-snowfall #root {
+  isolation: isolate;
+}
+
+.snowfall {
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 700ms ease;
+}
+
+.snowfall.is-off {
+  opacity: 0;
+}
+
+/* String lights hang just under the header line without taking space in the layout.
+   The lights set their own height. */
+.topbar,
+.room-topbar {
+  position: relative;
+}
+
+.holiday-garland {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% - 2px);
+  right: 0;
+  left: 0;
+  height: 34px;
+  pointer-events: none;
+}
+
+.holiday-garland-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.holiday-garland-layer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* A bulb is lit about two thirds of the cycle and briefly goes dark; three groups take
+   turns. The change is slow and soft, with no flashes. */
+.holiday-garland-glow,
+.holiday-garland-core {
+  animation: holiday-bulb-light 2.4s ease-in-out infinite;
+  animation-delay: var(--bulb-delay);
+  will-change: opacity;
+}
+
+.holiday-garland-unlit {
+  opacity: 0;
+  animation: holiday-bulb-dark 2.4s ease-in-out infinite;
+  animation-delay: var(--bulb-delay);
+  will-change: opacity;
+}
+
+@keyframes holiday-bulb-light {
+  0%,
+  30%,
+  80%,
+  100% {
+    opacity: 1;
+  }
+
+  55% {
+    opacity: 0.06;
+  }
+}
+
+@keyframes holiday-bulb-dark {
+  0%,
+  30%,
+  80%,
+  100% {
+    opacity: 0;
+  }
+
+  55% {
+    opacity: 0.7;
+  }
+}
+
+/* Content right under a header leaves room for the hanging bulbs. */
+body.has-holiday-garland .save-room-prompt {
+  margin-top: 46px;
+}
+
+/* The hat sits on the top edge of the wheel pointer; the wheel moves down a little so
+   the hat clears the subtitle. */
+.wheel-stage.is-festive {
+  margin-top: 16px;
+}
+
+.santa-hat {
+  position: absolute;
+  z-index: 5;
+  top: -38px;
+  left: 50%;
+  width: 48px;
+  height: 45px;
+  margin-left: -24px;
+  animation: santa-hat-settle 1.4s ease-out 1;
+  filter: drop-shadow(0 4px 0 rgba(29, 33, 27, 0.18));
+  pointer-events: none;
+  transform-origin: 50% 82%;
+}
+
+.santa-hat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.santa-hat.is-spinning {
+  animation: santa-hat-swing 0.34s ease-in-out infinite;
+}
+
+.santa-hat-pompom {
+  transform-origin: 44px 15px;
+}
+
+.santa-hat.is-spinning .santa-hat-pompom {
+  animation: santa-hat-pompom-swing 0.34s ease-in-out infinite;
+}
+
+/* A short, fading wobble when the hat appears and when a spin ends. */
+@keyframes santa-hat-settle {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  20% {
+    transform: rotate(-5deg);
+  }
+
+  45% {
+    transform: rotate(3.5deg);
+  }
+
+  70% {
+    transform: rotate(-1.5deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes santa-hat-swing {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes santa-hat-pompom-swing {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+/* Header button that turns the snow off and on. */
+.snow-toggle {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  padding: 0;
+  place-items: center;
+  background: rgba(255, 252, 245, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.snow-toggle:hover {
+  border-color: var(--ink);
+  transform: rotate(30deg);
+}
+
+.snow-toggle[aria-pressed="true"] {
+  background: var(--acid);
+  border-color: var(--ink);
+}
+
+.snow-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.snow-toggle-slash {
+  opacity: 0;
+  stroke-width: 2.2;
+  transition: opacity 160ms ease;
+}
+
+.snow-toggle[aria-pressed="false"] .snow-toggle-slash {
+  opacity: 1;
+}
+
+.snow-toggle[aria-pressed="false"] .snow-toggle-flake {
+  opacity: 0.45;
+}
+
+@media (max-width: 600px) {
+  body.has-holiday-garland .save-room-prompt {
+    margin-top: 36px;
+  }
+
+  .wheel-stage.is-festive {
+    margin-top: 12px;
+  }
+
+  .santa-hat {
+    top: -31px;
+    width: 40px;
+    height: 37px;
+    margin-left: -20px;
+  }
+
+  /* As large as the language button next to it, for an easy tap. */
+  .snow-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* The join page header already holds the room code and the language button; the
+     snow can be turned off in the room itself. */
+  .compact-topbar .snow-toggle {
+    display: none;
+  }
+}
+
+/* Less motion: the lights stay lit and the hat stays still. Snow is not drawn at all. */
+@media (prefers-reduced-motion: reduce) {
+  .holiday-garland-glow,
+  .holiday-garland-core,
+  .holiday-garland-unlit,
+  .santa-hat,
+  .santa-hat.is-spinning,
+  .santa-hat.is-spinning .santa-hat-pompom {
+    animation: none;
+  }
+
+  .snow-toggle {
+    transition: none;
+  }
+
+  .snow-toggle:hover {
+    transform: none;
+  }
+}

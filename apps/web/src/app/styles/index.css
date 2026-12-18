@@ -301,6 +301,8 @@ input:disabled {
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.18em;
+  /* Labels come from translations in mixed case; one case keeps them alike. */
+  text-transform: uppercase;
 }
 
 .landing-shell,
@@ -855,7 +857,8 @@ input:disabled {
 }
 
 .template-library-actions,
-.template-library-card form {
+.template-library-rename,
+.template-library-confirm {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -863,8 +866,21 @@ input:disabled {
   padding: 3px 7px 5px;
 }
 
+.template-library-rename .form-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.template-library-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .template-library-actions button,
-.template-library-card form button {
+.template-library-rename button,
+.template-library-confirm button {
   padding: 0;
   background: transparent;
   border: 0;
@@ -876,11 +892,12 @@ input:disabled {
   text-underline-offset: 2px;
 }
 
-.template-library-actions button:last-child {
+.template-library-actions button:last-child,
+.template-library-confirm button:first-of-type {
   color: #a24131;
 }
 
-.template-library-card form input {
+.template-library-rename input {
   min-height: 38px;
   flex: 1 1 180px;
 }
@@ -999,6 +1016,11 @@ input::placeholder {
 .privacy-input-hint {
   margin-top: -8px;
   text-align: left;
+}
+
+/* This form has no row gap to pull the hint back from, so it keeps the label's spacing. */
+.proposal-form .privacy-input-hint {
+  margin-top: 7px;
 }
 
 .saved-rooms-panel {
@@ -1403,6 +1425,8 @@ input::placeholder {
 
 .identity-pill {
   display: flex;
+  /* A 32-character name would otherwise push the room summary onto two lines. */
+  max-width: 220px;
   align-items: center;
   gap: 7px;
   padding: 8px 11px;
@@ -1411,7 +1435,15 @@ input::placeholder {
   border-radius: 999px;
 }
 
+.identity-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .identity-pill b {
+  flex-shrink: 0;
   padding: 2px 5px;
   background: var(--purple);
   border-radius: 3px;
@@ -1450,9 +1482,10 @@ input::placeholder {
   stroke-width: 2;
 }
 
+/* Above page widgets and the cookie button (20–28) but below dialogs (30+), whose backdrop covers it. */
 .toast {
   position: fixed;
-  z-index: 40;
+  z-index: 29;
   top: 94px;
   left: 50%;
   display: flex;
@@ -1560,9 +1593,10 @@ input::placeholder {
   text-wrap: balance;
 }
 
+/* Room for the 38px edit button and its 8px gap on both sides keeps the title centred. */
 .editable-room-title {
   position: relative;
-  width: min(calc(100% - 48px), 620px);
+  width: min(calc(100% - 92px), 620px);
   margin: 0 auto;
 }
 
@@ -1707,12 +1741,20 @@ input::placeholder {
   filter: drop-shadow(0 5px 0 rgba(29, 33, 27, 0.18));
 }
 
+/* "Spin sound" and, in the holiday season, "Snow" share one centred row. */
+.wheel-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 22px;
+  margin-top: 12px;
+}
+
 .wheel-sound-toggle {
   display: inline-flex;
   min-height: 34px;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
   color: var(--muted);
   cursor: pointer;
   font-size: 10px;
@@ -1720,7 +1762,8 @@ input::placeholder {
 }
 
 .wheel-sound-toggle input,
-.password-toggle input {
+.password-toggle input,
+.consent-option-toggle input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1750,17 +1793,20 @@ input::placeholder {
 }
 
 .wheel-sound-toggle input:checked + .sound-toggle-track,
-.password-toggle input:checked + .sound-toggle-track {
+.password-toggle input:checked + .sound-toggle-track,
+.consent-option-toggle input:checked + .sound-toggle-track {
   background: var(--acid);
 }
 
 .wheel-sound-toggle input:checked + .sound-toggle-track > span,
-.password-toggle input:checked + .sound-toggle-track > span {
+.password-toggle input:checked + .sound-toggle-track > span,
+.consent-option-toggle input:checked + .sound-toggle-track > span {
   transform: translateX(14px);
 }
 
 .wheel-sound-toggle input:focus-visible + .sound-toggle-track,
-.password-toggle input:focus-visible + .sound-toggle-track {
+.password-toggle input:focus-visible + .sound-toggle-track,
+.consent-option-toggle input:focus-visible + .sound-toggle-track {
   outline: 2px solid var(--purple);
   outline-offset: 2px;
 }
@@ -1819,6 +1865,9 @@ input::placeholder {
 }
 
 .spin-center:disabled {
+  /* Opaque over the wheel, but muted so a wheel that cannot spin yet does not look ready. */
+  background: #7d8077;
+  color: rgba(255, 255, 255, 0.78);
   cursor: not-allowed;
   opacity: 1;
 }
@@ -2200,6 +2249,7 @@ input::placeholder {
 }
 
 .options-list {
+  container-type: inline-size;
   display: grid;
   gap: 7px;
   max-height: 310px;
@@ -2236,9 +2286,9 @@ input::placeholder {
   text-decoration-thickness: 1px;
 }
 
-.option-row.excluded .option-chance-toggle,
-.option-row.excluded .option-chance-control {
-  opacity: 0.65;
+/* A slot set aside has no chance this round; dropping the 0% control frees room for its name. */
+.option-row.excluded .option-chance-editor {
+  display: none;
 }
 
 .restore-option {
@@ -2306,7 +2356,8 @@ input::placeholder {
 
 .option-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 136px;
+  /* The chance column takes only what its control needs, leaving the rest to the name. */
+  grid-template-columns: minmax(0, 1fr) auto;
   min-width: 0;
   column-gap: 10px;
   row-gap: 7px;
@@ -2321,11 +2372,67 @@ input::placeholder {
   display: contents;
 }
 
+/* The lock (when the host set this chance) and the chance button share the chance column. */
+.option-chance-head {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  gap: 4px;
+  align-items: center;
+  justify-self: end;
+}
+
+.option-chance-lock {
+  display: grid;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.option-chance-lock:hover:not(:disabled),
+.option-chance-lock:focus-visible {
+  border-color: var(--ink);
+}
+
+.option-chance-lock:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* A chance that moved because another slot changed flashes once. */
+.option-row.chance-changed .option-chance-toggle,
+.option-row.chance-changed .option-chance-direct-editor {
+  animation: chance-changed 1600ms ease-out;
+}
+
+@keyframes chance-changed {
+  0%,
+  35% {
+    background: var(--acid);
+  }
+  100% {
+    background: var(--panel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option-row.chance-changed .option-chance-toggle,
+  .option-row.chance-changed .option-chance-direct-editor {
+    animation: none;
+    background: var(--acid);
+  }
+}
+
 .option-chance-toggle {
   display: inline-flex;
   grid-column: 2;
   grid-row: 1;
-  width: 136px;
+  width: 120px;
   height: 28px;
   min-height: 28px;
   gap: 5px;
@@ -2486,6 +2593,32 @@ input::placeholder {
 
 .option-chance-input > span:first-child {
   padding: 0 7px;
+}
+
+/* In a narrow list the "Chance" word goes, so slot names keep room for whole words.
+   The controls still carry it in their accessible names, and the hint above explains it. */
+@container (max-width: 380px) {
+  .option-chance-toggle {
+    width: auto;
+    min-width: 72px;
+  }
+
+  .option-chance-direct-editor {
+    width: 96px;
+  }
+
+  .option-chance-toggle > span:first-child,
+  .option-chance-input > span:first-child {
+    display: none;
+  }
+
+  .option-chance-input {
+    grid-template-columns: 1fr;
+  }
+
+  .option-chance-value {
+    width: 100%;
+  }
 }
 
 .option-chance-value {
@@ -3187,6 +3320,11 @@ input::placeholder {
   line-height: 1.5;
 }
 
+/* Settings sections are not grids, so the copy needs its own gap below the heading. */
+.settings-section .panel-copy {
+  margin-top: 6px;
+}
+
 .settings-section + .settings-section {
   margin-top: 28px;
   padding-top: 26px;
@@ -3620,13 +3758,13 @@ input::placeholder {
   margin-top: 14px;
 }
 
+/* Under the wheel rather than a fixed corner card, so it never covers the spin controls. */
 .feature-survey {
-  position: fixed;
-  z-index: 25;
-  right: 20px;
-  bottom: 20px;
-  width: min(340px, calc(100vw - 32px));
+  position: relative;
+  width: min(100%, 420px);
+  margin: 22px auto 0;
   padding: 20px 20px 14px;
+  text-align: left;
   background: var(--panel);
   border: 2px solid var(--ink);
   box-shadow: 6px 6px 0 var(--purple);
@@ -3675,13 +3813,6 @@ input::placeholder {
   color: var(--ink);
   font-size: 14px;
   font-weight: 800;
-}
-
-@media (max-width: 600px) {
-  .feature-survey {
-    right: 16px;
-    bottom: 16px;
-  }
 }
 
 .kick-symbol,
@@ -3994,6 +4125,9 @@ input::placeholder {
   font-size: clamp(30px, 5vw, 54px);
   letter-spacing: -0.05em;
   line-height: 1.06;
+  /* Long words such as "конфиденциальности" otherwise push a phone page sideways. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
 .legal-heading > p:not(.eyebrow) {
@@ -4155,9 +4289,10 @@ input::placeholder {
   text-underline-offset: 3px;
 }
 
+/* Above page widgets (20–25) but below dialogs (30+), so their backdrop covers it. */
 .consent-settings-button {
   position: fixed;
-  z-index: 45;
+  z-index: 28;
   bottom: max(14px, env(safe-area-inset-bottom));
   left: 14px;
   min-height: 44px;
@@ -4239,10 +4374,7 @@ input::placeholder {
   font-weight: 800;
 }
 
-.consent-option input {
-  width: 44px;
-  height: 24px;
-  accent-color: var(--purple);
+.consent-option-toggle {
   cursor: pointer;
 }
 
@@ -4537,8 +4669,11 @@ input::placeholder {
 
   .room-topbar {
     grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
     column-gap: 6px;
     row-gap: 8px;
+    /* Two rows of 44px fill the bar, so without padding the buttons touch the screen edge. */
+    padding: 12px 0;
   }
 
   .room-topbar > .brand {
@@ -4580,6 +4715,8 @@ input::placeholder {
   .room-actions .share-button {
     grid-column: 3;
     grid-row: 1;
+    /* Only the icon shows here, so the button keeps its own width, not the column's. */
+    justify-self: end;
   }
 
   .identity-pill {
@@ -4749,6 +4886,11 @@ input::placeholder {
     margin: 32px auto 55px;
     padding: 27px 20px;
     box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  /* Sized so the longest title words ("конфиденциальности", "Datenschutzerklärung") fit whole. */
+  .legal-heading h1 {
+    font-size: clamp(20px, 5.4vw, 30px);
   }
 
   .legal-heading > p:not(.eyebrow),

@@ -82,6 +82,8 @@ function allocateChanceUnits(
 
 export function normalizeChanceWeights(options: WeightedOption[]): WeightedOption[] {
   if (options.length === 0) return [];
+  // An even wheel keeps exactly equal shares instead of 33.4 / 33.3 / 33.3.
+  if (hasEvenChances(options)) return equalChanceWeights(options);
   const unitsById = allocateChanceUnits(options, TOTAL_CHANCE_UNITS);
 
   return options.map((option) => ({
@@ -90,10 +92,60 @@ export function normalizeChanceWeights(options: WeightedOption[]): WeightedOptio
   }));
 }
 
+// Slots the host set by hand (locked) keep their chance, and the change comes from the
+// slots nobody has set yet. Only when those are down to the minimum do the locked slots
+// give up the rest, keeping the proportions between them.
+function allocateAroundLockedChances(
+  options: WeightedOption[],
+  otherOptions: WeightedOption[],
+  remainingUnits: number,
+  lockedIds: ReadonlySet<string>,
+): Map<string, number> {
+  const locked = otherOptions.filter((option) => lockedIds.has(option.id));
+  const free = otherOptions.filter((option) => !lockedIds.has(option.id));
+  if (locked.length === 0 || free.length === 0) {
+    return allocateChanceUnits(otherOptions, remainingUnits);
+  }
+
+  // A locked slot keeps the rounded chance the host sees; the free slots absorb rounding.
+  const totalWeight = options.reduce(
+    (total, option) => total + Math.max(0, option.weight),
+    0,
+  );
+  if (!(totalWeight > 0)) return allocateChanceUnits(otherOptions, remainingUnits);
+  const currentUnits = new Map(
+    locked.map((option) => [
+      option.id,
+      Math.max(
+        MIN_CHANCE_UNITS,
+        Math.round((Math.max(0, option.weight) / totalWeight) * TOTAL_CHANCE_UNITS),
+      ),
+    ]),
+  );
+  const lockedUnits = locked.reduce(
+    (total, option) => total + currentUnits.get(option.id)!,
+    0,
+  );
+  const freeUnits = remainingUnits - lockedUnits;
+  if (freeUnits >= free.length * MIN_CHANCE_UNITS) {
+    const unitsById = allocateChanceUnits(free, freeUnits);
+    locked.forEach((option) => unitsById.set(option.id, currentUnits.get(option.id)!));
+    return unitsById;
+  }
+
+  const unitsById = allocateChanceUnits(
+    locked,
+    remainingUnits - free.length * MIN_CHANCE_UNITS,
+  );
+  free.forEach((option) => unitsById.set(option.id, MIN_CHANCE_UNITS));
+  return unitsById;
+}
+
 export function redistributeChanceWeights(
   options: WeightedOption[],
   targetId: string,
   targetChance: number,
+  lockedIds: ReadonlySet<string> = new Set(),
 ): WeightedOption[] {
   if (options.length < 2) {
     throw new RangeError("At least two options are required");
@@ -110,16 +162,25 @@ export function redistributeChanceWeights(
   }
 
   const otherOptions = options.filter((_, index) => index !== targetIndex);
-  const weightsById = allocateChanceUnits(
+  const weightsById = allocateAroundLockedChances(
+    options,
     otherOptions,
     TOTAL_CHANCE_UNITS - targetUnits,
+    lockedIds,
   );
   weightsById.set(targetId, targetUnits);
 
-  return options.map((option) => ({
+  const distribution = options.map((option) => ({
     id: option.id,
     weight: weightsById.get(option.id)! / CHANCE_SCALE,
   }));
+  // 33.3 / 33.3 / 33.4 is meant as an even wheel: store it as exactly equal shares.
+  return hasEvenChances(distribution) ? equalChanceWeights(distribution) : distribution;
+}
+
+// The share every active slot gets on an even wheel, with one decimal like a typed chance.
+export function averageChance(optionCount: number): number {
+  return Math.round(TOTAL_CHANCE_UNITS / Math.max(1, optionCount)) / CHANCE_SCALE;
 }
 
 // Stored chances have one decimal, so 33.3 / 33.3 / 33.4 still counts as an even split.
@@ -135,9 +196,16 @@ function hasEvenChances(options: WeightedOption[]): boolean {
   return spread / total <= EVEN_SPREAD_UNITS / TOTAL_CHANCE_UNITS;
 }
 
-// Equal weights give every slot exactly the same share, without rounding leftovers.
+// The same weight for every slot gives exactly equal shares, without rounding leftovers.
+// It stays near the percent scale (33.33 for three), so set-aside slots that are rescaled
+// along with it keep their two stored decimals of precision.
+export function equalChanceWeight(optionCount: number): number {
+  return Math.round(10_000 / Math.max(1, optionCount)) / 100;
+}
+
 export function equalChanceWeights(options: WeightedOption[]): WeightedOption[] {
-  return options.map((option) => ({ id: option.id, weight: 1 }));
+  const weight = equalChanceWeight(options.length);
+  return options.map((option) => ({ id: option.id, weight }));
 }
 
 // A new slot gets the same share as an average slot. An even wheel stays even, and a
@@ -149,6 +217,39 @@ export function addOptionWithEqualChance(
   const existing = options.filter((option) => option.id !== newOptionId);
   if (hasEvenChances(existing)) return equalChanceWeights(options);
   return redistributeChanceWeights(options, newOptionId, 100 / options.length);
+}
+
+// Stored weights have two decimals (Decimal(7, 2)) and must stay positive to be spun.
+const MIN_STORED_WEIGHT = 0.01;
+const MAX_STORED_WEIGHT = 99_999.99;
+
+// Set-aside slots in no-repeat mode keep their weight from before they won. When the
+// active slots are rescaled (a chance edit, a new slot, a normalization), set-aside
+// slots follow by the same factor, so a returning slot gets back the share it had.
+// The factor comes from the reference slots: the ones whose proportions the change kept.
+export function scaleSetAsideWeights(
+  setAside: WeightedOption[],
+  reference: WeightedOption[],
+  after: WeightedOption[],
+): WeightedOption[] {
+  const afterById = new Map(after.map((option) => [option.id, option.weight]));
+  const kept = reference.filter((option) => afterById.has(option.id));
+  const beforeTotal = kept.reduce((total, option) => total + option.weight, 0);
+  const afterTotal = kept.reduce(
+    (total, option) => total + afterById.get(option.id)!,
+    0,
+  );
+  if (!(beforeTotal > 0) || !(afterTotal > 0)) return setAside;
+
+  const factor = afterTotal / beforeTotal;
+  if (!Number.isFinite(factor) || Math.abs(factor - 1) < 1e-9) return setAside;
+  return setAside.map((option) => ({
+    id: option.id,
+    weight: Math.min(
+      MAX_STORED_WEIGHT,
+      Math.max(MIN_STORED_WEIGHT, Math.round(option.weight * factor * 100) / 100),
+    ),
+  }));
 }
 
 function toWeightUnits(weight: number): number {

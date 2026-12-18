@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Option } from "./types";
 import {
+  areChancesEven,
   getOptionIndexAtAngle,
   getOptionChanceMaximum,
   getOptionProbability,
@@ -63,5 +64,28 @@ describe("wheel weights", () => {
     ];
 
     expect(getOptionChanceMaximum(weightedOptions)).toBe(98);
+  });
+
+  it("counts a wheel within a tenth of a percent as even", () => {
+    const withWeights = (...weights: number[]): Option[] =>
+      weights.map((weight, index) => ({
+        id: String(index),
+        label: `Option ${index + 1}`,
+        position: index,
+        weight,
+      }));
+
+    expect(areChancesEven(withWeights(33.3, 33.3, 33.4))).toBe(true);
+    expect(areChancesEven(withWeights(1, 1, 1))).toBe(true);
+    expect(areChancesEven(withWeights(40, 30, 30))).toBe(false);
+  });
+
+  it("uses the weight the server spins with, even below one", () => {
+    const weighted: Option[] = [
+      { id: "small", label: "Small", position: 0, weight: 0.5 },
+      { id: "big", label: "Big", position: 1, weight: 1.5 },
+    ];
+
+    expect(getOptionProbability(weighted[0], weighted)).toBeCloseTo(25);
   });
 });

@@ -115,6 +115,66 @@ describe("spin permission", () => {
     );
   });
 
+  function createSpinService(roomDurationMs: number) {
+    const spinCreate = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "spin-id",
+      ...data,
+    }));
+    const roomUpdate = vi.fn().mockResolvedValue({});
+    const transaction = {
+      room: {
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({
+          id: "room-id",
+          selectionMode: "REPEAT",
+          currentRotation: 0,
+          spinDurationMs: roomDurationMs,
+          options: [
+            { id: "pizza", label: "Pizza", weight: 1, position: 0, excludedAt: null },
+            { id: "sushi", label: "Sushi", weight: 1, position: 1, excludedAt: null },
+          ],
+        }),
+        update: roomUpdate,
+      },
+      spin: { create: spinCreate },
+    };
+    const prisma = {
+      room: {
+        findUnique: vi.fn().mockResolvedValue({
+          status: "LOBBY",
+          expiresAt: new Date("2099-01-01T00:00:00.000Z"),
+        }),
+      },
+      participant: { findFirst: vi.fn().mockResolvedValue({ canSpin: true }) },
+      spin: { findUnique: vi.fn().mockResolvedValue(null) },
+      $transaction: vi.fn((operation: (client: typeof transaction) => unknown) =>
+        operation(transaction),
+      ),
+    } as unknown as PrismaService;
+    return { service: new RoomsService(prisma, new SessionService()), roomUpdate };
+  }
+
+  it("spins a leader for the time the host chose, whatever the leader sends", async () => {
+    const { service } = createSpinService(7_000);
+
+    const spin = await service.spin(guest, crypto.randomUUID(), 30_000);
+
+    expect(spin?.durationMs).toBe(7_000);
+  });
+
+  it("keeps the time the host spins with as the room setting", async () => {
+    const { service, roomUpdate } = createSpinService(20_000);
+
+    const spin = await service.spin(host, crypto.randomUUID(), 12_000);
+
+    expect(spin?.durationMs).toBe(12_000);
+    expect(roomUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ spinDurationMs: 12_000 }),
+      }),
+    );
+  });
+
   it("rejects a guest immediately after permission is revoked", async () => {
     const spinFindUnique = vi.fn();
     const prisma = {

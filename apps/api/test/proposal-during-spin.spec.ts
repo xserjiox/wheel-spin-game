@@ -27,6 +27,10 @@ describe("proposals during a spin", () => {
       proposal: {
         count: vi.fn().mockResolvedValue(0),
         create: proposalCreate,
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      option: {
+        findMany: vi.fn().mockResolvedValue([{ label: "Sushi" }]),
       },
       room: { update: roomUpdate },
     };

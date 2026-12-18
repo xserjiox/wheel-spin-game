@@ -4,6 +4,8 @@ export type Option = {
   weight?: number;
   position: number;
   excluded?: boolean;
+  // The host set this chance by hand, so edits of other slots leave it alone.
+  chanceLocked?: boolean;
 };
 
 export type ActiveSpin = {
@@ -38,6 +40,8 @@ export type RoomState = {
   role: "HOST" | "GUEST";
   canSpin: boolean;
   selectionMode: "REPEAT" | "ELIMINATION";
+  // How long a spin lasts, chosen by the host; a leader spins for the same time.
+  spinDurationMs: number;
   displayName: string;
   participantCount: number;
   participants: RoomParticipant[];
@@ -84,8 +88,15 @@ export type PersonalDataExport = {
 export type Ack<T = Record<string, never>> =
   ({ ok: true } & T) | { ok: false; error: string };
 
+// Said on the home page after the room or the person's own data was deleted.
+export type HomeNotice = "room-deleted" | "own-data-deleted";
+
+export type HomeNavigationState = { homeNotice?: HomeNotice };
+
 export type RoomNavigationState = {
   initialRoomState?: RoomState;
   joinEntryType?: "shared_link" | "manual_code";
   showInvite?: boolean;
+  // False when the room starts from a scenario or template, which needs no tailoring step.
+  customizeWheel?: boolean;
 };

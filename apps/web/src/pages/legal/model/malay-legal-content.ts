@@ -32,7 +32,7 @@ export const malayLegalDocuments = {
         items: [
           "Data bilik yang anda berikan: nama paparan, tajuk bilik, pilihan roda, cadangan, kata laluan pilihan, kebenaran, cap masa dan keputusan putaran bersama. Kata laluan hanya disimpan sebagai cincangan Argon2 sehala.",
           "Data sesi dan keselamatan: token sesi bilik rawak (hanya cincangannya disimpan dalam pangkalan data), rekod IP sementara dalam memori untuk mengehadkan percubaan menyertai yang gagal, serta log HTTP operasi yang mungkin dicipta oleh penyedia pengehosan.",
-          "Data pada peranti: bahasa, pintasan bilik tersimpan, templat roda dan rekod persetujuan analitik anda.",
+          "Data pada peranti: bahasa, pintasan bilik tersimpan, templat roda, tetapan bunyi putaran dan salji perayaan, sama ada tinjauan maklum balas telah dipaparkan dan ciri akan datang yang anda ketik, serta rekod persetujuan analitik anda.",
           "Google Fonts menerima alamat IP dan metadata HTTP biasa apabila pelayar anda meminta fon antara muka.",
         ],
       },
@@ -68,7 +68,7 @@ export const malayLegalDocuments = {
         items: [
           "Bilik dan rekod pangkalan data yang berkaitan tamat tempoh selepas tujuh hari tanpa aktiviti dan dipadam melalui pembersihan setiap jam; hos boleh memadam bilik lebih awal. Kuki sesi bilik tamat tempoh selepas tujuh hari. Sebelum bilik yang tamat tempoh dipadam, ia ditambah ke jumlah harian tanpa nama: hari dicipta, sama ada kata laluan ditetapkan, bilangan peserta, sama ada roda diputar, kumpulan ujian roda permulaan (A, B atau none) dan sama ada pilihan permulaan pernah diubah. Jumlah ini tidak mengandungi kod, nama atau kandungan roda.",
           "Rekod percubaan menyertai yang gagal hanya kekal dalam memori pelayan. Log pengehosan dan sandaran mengikut tempoh penyimpanan yang dikonfigurasi oleh penyedia perkhidmatan sebenar.",
-          "Pintasan bilik tersimpan, bahasa dan templat kekal pada peranti sehingga dipadam. Rekod persetujuan tamat tempoh selepas 180 hari, dan kami akan meminta persetujuan semula selepas itu.",
+          "Pintasan bilik tersimpan, bahasa dan templat kekal pada peranti sehingga dipadam. Tetapan bunyi putaran dan salji perayaan serta rekod tinjauan dan ciri akan datang yang anda ketik kekal sehingga diubah atau data tapak dikosongkan, termasuk melalui butang Padam data pada peranti ini di tab Bilik saya. Rekod persetujuan tamat tempoh selepas 180 hari, dan kami akan meminta persetujuan semula selepas itu.",
           "Kuki analitik dikonfigurasi untuk tempoh tidak melebihi 180 hari dan tarikh luputnya tidak dilanjutkan pada lawatan berikutnya. Menarik balik persetujuan meminta pelayar memadam kuki _ga milik GatherWheel.",
           "Data peringkat pengguna dan peristiwa GA4 dirancang untuk disimpan selama dua bulan. Google mungkin menyimpan laporan agregat atau data yang perlu disimpan atas sebab keselamatan atau undang-undang untuk tempoh lebih lama mengikut termanya.",
         ],
@@ -115,6 +115,8 @@ export const malayLegalDocuments = {
           "gatherwheel-rooms dan kunci lama gatherwheel-host-rooms — pintasan bilik yang disimpan atas permintaan anda; localStorage; sehingga dipadam atau bilik tamat tempoh.",
           "gatherwheel-templates — templat roda yang disimpan pada peranti ini; localStorage; sehingga dipadam.",
           "gatherwheel-feedback — sama ada tinjauan “Apa yang kurang?” sudah dipaparkan dan ciri “Akan datang” yang anda ketik, supaya anda tidak ditanya dua kali; localStorage; sehingga dikosongkan.",
+          "gatherwheel-spin-sound - pilihan bunyi putaran hidup atau mati, disimpan apabila anda menukar suis dalam bilik; localStorage; kekal sehingga diubah atau dipadam.",
+          "gatherwheel-holiday-snow - pilihan salji perayaan hidup atau mati, disimpan apabila anda menukar butang atau suis salji semasa musim perayaan; localStorage; kekal sehingga diubah atau dipadam.",
           "gatherwheel-consent-v1 — pilihan analitik, masa keputusan dan tarikh luput; localStorage yang sangat diperlukan; 180 hari.",
         ],
       },

@@ -6,10 +6,13 @@ import type { Ack, RoomState } from "./types";
 type Command =
   | "room.updateTitle"
   | "room.updatePassword"
+  | "room.updateSpinDuration"
   | "room.updateSelectionMode"
   | "option.add"
   | "options.replace"
   | "option.updateChance"
+  | "option.resetChance"
+  | "option.unlockChance"
   | "options.equalize"
   | "option.remove"
   | "option.restore"
@@ -112,11 +115,13 @@ export function useRoom(code: string, initialState: RoomState) {
     [],
   );
 
+  const clearError = useCallback(() => setError(""), []);
+
   return {
     state,
     connected,
     error: error ? translateError(error, t) : "",
-    clearError: () => setError(""),
+    clearError,
     canceledSpinId,
     exitReason,
     command,

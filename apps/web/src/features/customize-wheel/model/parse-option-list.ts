@@ -1,3 +1,5 @@
+import { isBlankText } from "@/shared/lib/text";
+
 // Mirrors the server limits so the host's list is never rejected after they press Done.
 export const MAX_WHEEL_OPTIONS = 100;
 export const MAX_OPTION_LENGTH = 80;
@@ -7,8 +9,10 @@ export const NO_REPEAT_SUGGESTION_THRESHOLD = 8;
 // Bullets and numbering that notes apps and documents add when a list is copied.
 const LIST_MARKER = /^(?:[-*•–—]|\d{1,3}[.)])\s+(?=\S)/u;
 
+// An option of only invisible characters would look like an empty segment, so it counts as empty.
 export function cleanOption(value: string): string {
-  return value.trim().replace(/\s+/g, " ").slice(0, MAX_OPTION_LENGTH).trim();
+  const option = value.trim().replace(/\s+/g, " ").slice(0, MAX_OPTION_LENGTH).trim();
+  return isBlankText(option) ? "" : option;
 }
 
 // Turns a pasted column or row from a note or spreadsheet into separate options.

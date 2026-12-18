@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HolidayProvider } from "@/shared/lib/holiday";
 import { I18nProvider } from "@/shared/lib/i18n";
 import type { ActiveSpin, Option } from "../model/types";
 import { Wheel } from "./Wheel";
@@ -111,6 +113,55 @@ describe("Wheel", () => {
     const canvas = container.querySelector("canvas");
     expect(canvas?.width).toBe(347);
     expect(canvas?.height).toBe(347);
+  });
+
+  it("wears a Santa hat in the holiday season and shows extra switches", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 24, 18));
+
+    const { container } = render(
+      <I18nProvider>
+        <HolidayProvider>
+          <Wheel
+            options={options}
+            activeSpin={null}
+            canSpin
+            isHost
+            connected
+            onSpin={() => {}}
+            controls={<span>Extra switch</span>}
+          />
+        </HolidayProvider>
+      </I18nProvider>,
+    );
+
+    expect(container.querySelector(".wheel-stage.is-festive .santa-hat")).toBeTruthy();
+    expect(container.querySelector(".wheel-toggles")?.textContent).toContain(
+      "Extra switch",
+    );
+  });
+
+  it("has no hat outside the holiday season", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 5, 1, 12));
+
+    const { container } = render(
+      <I18nProvider>
+        <HolidayProvider>
+          <Wheel
+            options={options}
+            activeSpin={null}
+            canSpin
+            isHost
+            connected
+            onSpin={() => {}}
+          />
+        </HolidayProvider>
+      </I18nProvider>,
+    );
+
+    expect(container.querySelector(".santa-hat")).toBeNull();
+    expect(container.querySelector(".wheel-stage.is-festive")).toBeNull();
   });
 
   it("keeps mobile labels clear of the center control", () => {
@@ -550,5 +601,151 @@ describe("Wheel", () => {
     });
 
     expect(screen.queryByRole("dialog", { name: "Winner" })).toBeNull();
+  });
+
+  it("finishes a spin that was running when the wheel mounted in strict mode", async () => {
+    // A page reload during a spin mounts the wheel with the spin already active.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-29T00:00:00.500Z"));
+
+    const { container } = render(
+      <StrictMode>
+        <I18nProvider>
+          <Wheel
+            options={options}
+            activeSpin={{
+              id: "spin-after-reload",
+              optionsSnapshot: options,
+              winnerIndex: 1,
+              winnerLabel: "Sushi",
+              startedAt: "2026-07-29T00:00:00.000Z",
+              durationMs: 1_000,
+              finalRotation: 1440,
+            }}
+            canSpin={false}
+            isHost
+            connected
+            onSpin={() => {}}
+          />
+        </I18nProvider>
+      </StrictMode>,
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(700);
+    });
+
+    const wheel = container.querySelector(".wheel-wrap") as HTMLElement;
+    expect(wheel.style.transform).toBe("rotate(1440deg)");
+    expect(screen.getByRole("dialog", { name: "Winner" })).toBeTruthy();
+  });
+
+  it("keeps the spun wheel on screen until the result is closed", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-29T00:00:00.000Z"));
+    const threeOptions: Option[] = [
+      ...options,
+      { id: "tacos", label: "Tacos", position: 2 },
+    ];
+    const drawnLabels = () =>
+      vi.mocked(canvasContext.fillText).mock.calls.map(([text]) => text);
+    const props = { canSpin: false, isHost: true, connected: true, onSpin: () => {} };
+
+    const view = render(
+      <I18nProvider>
+        <Wheel
+          {...props}
+          options={threeOptions}
+          activeSpin={{
+            id: "no-repeat-spin",
+            optionsSnapshot: threeOptions,
+            winnerIndex: 1,
+            winnerLabel: "Sushi",
+            startedAt: "2026-07-29T00:00:00.000Z",
+            durationMs: 100,
+            finalRotation: 1080,
+          }}
+        />
+      </I18nProvider>,
+    );
+    // No-repeat mode sets the winner aside as soon as the server finishes the spin.
+    view.rerender(
+      <I18nProvider>
+        <Wheel
+          {...props}
+          options={threeOptions.filter((option) => option.id !== "sushi")}
+          activeSpin={null}
+        />
+      </I18nProvider>,
+    );
+    vi.mocked(canvasContext.fillText).mockClear();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+
+    expect(screen.getByRole("dialog", { name: "Winner" })).toBeTruthy();
+    expect(drawnLabels()).toContain("Sushi");
+
+    vi.mocked(canvasContext.fillText).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Close result" }));
+
+    expect(drawnLabels()).toEqual(expect.arrayContaining(["Pizza", "Tacos"]));
+    expect(drawnLabels()).not.toContain("Sushi");
+  });
+
+  it("does not draw a line to the centre when one slot fills the wheel", () => {
+    render(
+      <I18nProvider>
+        <Wheel
+          options={[{ id: "only", label: "Only", position: 0 }]}
+          activeSpin={null}
+          canSpin={false}
+          isHost
+          connected
+          onSpin={() => {}}
+        />
+      </I18nProvider>,
+    );
+
+    expect(canvasContext.moveTo).not.toHaveBeenCalled();
+    expect(canvasContext.arc).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.any(Number),
+      expect.any(Number),
+      0,
+      Math.PI * 2,
+    );
+  });
+
+  it("gives touching sectors different colours when the slot count wraps the palette", () => {
+    const fills: string[] = [];
+    Object.defineProperty(canvasContext, "fillStyle", {
+      configurable: true,
+      get: () => fills.at(-1) ?? "",
+      set: (value: string) => fills.push(value),
+    });
+    const eight = Array.from({ length: 8 }, (_, index) => ({
+      id: `option-${index}`,
+      label: `Option ${index}`,
+      position: index,
+    }));
+
+    render(
+      <I18nProvider>
+        <Wheel
+          options={eight}
+          activeSpin={null}
+          canSpin={false}
+          isHost
+          connected
+          onSpin={() => {}}
+        />
+      </I18nProvider>,
+    );
+
+    // Each sector sets its own colour, then the label colour.
+    const sectorColors = fills.filter((fill) => fill !== "#1d211b").slice(-8);
+    expect(sectorColors.at(-1)).not.toBe(sectorColors[0]);
+    expect(sectorColors.at(-1)).not.toBe(sectorColors.at(-2));
   });
 });

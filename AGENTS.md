@@ -40,3 +40,10 @@ Use the Codex in-app browser, not Chrome.
 5. Do not use `host.docker.internal` in this environment: it may not resolve.
 6. After the smoke-test, close the in-app browser test tabs and stop every dev
    process started for the check.
+
+## Persistent memory
+
+Before saving anything to persistent memory that outlives the chat (for example
+Claude Code auto-memory), tell the user exactly what you want to save and wait
+for explicit approval. Requirements the user gives for the current chat stay in
+that chat and are not saved.

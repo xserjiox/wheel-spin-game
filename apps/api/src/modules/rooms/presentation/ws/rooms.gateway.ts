@@ -10,8 +10,11 @@ import {
 } from "@nestjs/websockets";
 import type { Participant } from "@prisma/client";
 import type { Server, Socket } from "socket.io";
+import { ZodError } from "zod";
 import {
+  optionChanceResetSchema,
   optionChanceSchema,
+  optionChanceUnlockSchema,
   optionRemoveSchema,
   optionRestoreSchema,
   optionSchema,
@@ -25,6 +28,7 @@ import {
   type PublicRoomState,
   roomCodeSchema,
   selectionModeSchema,
+  spinDurationSchema,
   spinSchema,
   titleSchema,
 } from "../../contracts/room.contracts";
@@ -93,7 +97,9 @@ export class RoomsGateway
   @SubscribeMessage("room.join")
   async join(@ConnectedSocket() client: RoomSocket, @MessageBody() body: unknown) {
     return this.safe(async () => {
-      const code = roomCodeSchema.parse((body as { code?: unknown })?.code);
+      const code = await this.rooms.resolveCode(
+        roomCodeSchema.parse((body as { code?: unknown })?.code),
+      );
       await this.limiter.assertSocketJoinAllowed(client.handshake.address, code);
       const token = this.sessions.readCookie(
         client.handshake.headers.cookie,
@@ -143,6 +149,17 @@ export class RoomsGateway
     });
   }
 
+  @SubscribeMessage("room.updateSpinDuration")
+  async updateSpinDuration(
+    @ConnectedSocket() client: RoomSocket,
+    @MessageBody() body: unknown,
+  ) {
+    return this.mutate(client, "room.updateSpinDuration", async (participant) => {
+      const { durationMs } = spinDurationSchema.parse(body);
+      await this.rooms.updateSpinDuration(participant, durationMs);
+    });
+  }
+
   @SubscribeMessage("option.add")
   async addOption(@ConnectedSocket() client: RoomSocket, @MessageBody() body: unknown) {
     return this.mutate(client, "option.add", async (participant) => {
@@ -181,6 +198,28 @@ export class RoomsGateway
     return this.mutate(client, "option.updateChance", async (participant) => {
       const { optionId, chance } = optionChanceSchema.parse(body);
       await this.rooms.updateOptionChance(participant, optionId, chance);
+    });
+  }
+
+  @SubscribeMessage("option.resetChance")
+  async resetOptionChance(
+    @ConnectedSocket() client: RoomSocket,
+    @MessageBody() body: unknown,
+  ) {
+    return this.mutate(client, "option.resetChance", async (participant) => {
+      const { optionId } = optionChanceResetSchema.parse(body);
+      await this.rooms.resetOptionChance(participant, optionId);
+    });
+  }
+
+  @SubscribeMessage("option.unlockChance")
+  async unlockOptionChance(
+    @ConnectedSocket() client: RoomSocket,
+    @MessageBody() body: unknown,
+  ) {
+    return this.mutate(client, "option.unlockChance", async (participant) => {
+      const { optionId } = optionChanceUnlockSchema.parse(body);
+      await this.rooms.unlockOptionChance(participant, optionId);
     });
   }
 
@@ -419,6 +458,8 @@ export class RoomsGateway
     try {
       return { ok: true, ...(await action()) };
     } catch (error) {
+      // A rejected payload (an empty or invisible name, a bad duration) gets the same code as HTTP.
+      if (error instanceof ZodError) return { ok: false, error: "INVALID_INPUT" };
       const message =
         typeof error === "object" &&
         error !== null &&

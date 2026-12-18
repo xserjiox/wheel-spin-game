@@ -30,6 +30,27 @@ describe("MVP room rules", () => {
     expect(normalizeDisplayName("  Иван   Иванов ")).toBe("иван иванов");
   });
 
+  it("keeps a numbered duplicate name within the name limit", () => {
+    const longName = "Б".repeat(32);
+    const second = assignAvailableName(longName, [normalizeDisplayName(longName)]);
+
+    expect(second).toBe(`${"Б".repeat(30)} 2`);
+    expect(second).toHaveLength(32);
+    expect(assignAvailableName("  Ал    иса ", [])).toBe("Ал иса");
+  });
+
+  it("refuses a room password made only of spaces", () => {
+    const base = { hostName: "Host", title: "Wheel" };
+
+    expect(createRoomSchema.safeParse({ ...base, password: "   " }).success).toBe(
+      false,
+    );
+    expect(createRoomSchema.safeParse({ ...base, password: "" }).success).toBe(true);
+    expect(createRoomSchema.safeParse({ ...base, password: " secret " }).success).toBe(
+      true,
+    );
+  });
+
   it("keeps a separate session cookie for each room", () => {
     expect(roomCookieName("Ab7xK2pQ")).toBe("gatherwheel_session_ab7xk2pq");
   });

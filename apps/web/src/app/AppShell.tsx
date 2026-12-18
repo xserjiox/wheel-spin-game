@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { ConsentBanner, ConsentProvider, useConsent } from "@/features/manage-consent";
 import { applyAnalyticsConsent, trackAnalyticsPageView } from "@/shared/lib/analytics";
+import { HolidayProvider } from "@/shared/lib/holiday";
+import { Snowfall } from "@/shared/ui/holiday";
 
 function AnalyticsPageTracker() {
   const location = useLocation();
@@ -29,10 +31,13 @@ function RouteScrollReset() {
 export function AppShell() {
   return (
     <ConsentProvider>
-      <AnalyticsPageTracker />
-      <RouteScrollReset />
-      <Outlet />
-      <ConsentBanner />
+      <HolidayProvider>
+        <AnalyticsPageTracker />
+        <RouteScrollReset />
+        <Snowfall />
+        <Outlet />
+        <ConsentBanner />
+      </HolidayProvider>
     </ConsentProvider>
   );
 }

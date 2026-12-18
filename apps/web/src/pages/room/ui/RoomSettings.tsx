@@ -1,5 +1,10 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { deleteOwnData, deleteRoomData, exportOwnData } from "@/entities/room";
+import {
+  deleteOwnData,
+  deleteRoomData,
+  exportOwnData,
+  type HomeNotice,
+} from "@/entities/room";
 import { removeSavedRoom } from "@/entities/saved-room";
 import { translateError, useI18n } from "@/shared/lib/i18n";
 import { useModalLayer } from "@/shared/lib/modal-layer";
@@ -17,17 +22,25 @@ export function RoomSettings({
   hasPassword: boolean;
   disabled: boolean;
   update: (password: string) => Promise<unknown>;
-  onExit: () => void;
+  onExit: (notice?: HomeNotice) => void;
 }) {
   const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [saved, setSaved] = useState(false);
+  const [blankPassword, setBlankPassword] = useState(false);
   const [dataAction, setDataAction] = useState<"export" | "delete" | null>(null);
   const [dataError, setDataError] = useState("");
   const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    // An empty password removes protection on the server, which only the remove button may do.
+    if (!password) return;
+    // Spaces alone would lock the room with a password nobody sees as one.
+    if (!password.trim()) {
+      setBlankPassword(true);
+      return;
+    }
     const result = await update(password);
     if ((result as { ok?: boolean }).ok) {
       setPassword("");
@@ -67,7 +80,8 @@ export function RoomSettings({
       if (isHost) await deleteRoomData(code);
       else await deleteOwnData(code);
       removeSavedRoom(window.localStorage, code);
-      onExit();
+      // The home page confirms the deletion, so leaving the room is not the only sign of it.
+      onExit(isHost ? "room-deleted" : "own-data-deleted");
     } catch (error) {
       setDataError(
         error instanceof Error ? translateError(error.message, t) : t("requestFailed"),
@@ -98,7 +112,11 @@ export function RoomSettings({
                 <input
                   type="password"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setBlankPassword(false);
+                  }}
+                  aria-invalid={blankPassword || undefined}
                   maxLength={72}
                   placeholder={
                     hasPassword ? t("enterNewPassword") : t("createPassword")
@@ -106,7 +124,15 @@ export function RoomSettings({
                   disabled={disabled}
                 />
               </label>
-              <button className="primary-button" disabled={disabled}>
+              {blankPassword && (
+                <p className="form-error" role="alert">
+                  {t("errorBlankField")}
+                </p>
+              )}
+              <button
+                className="primary-button"
+                disabled={disabled || (!password && !saved)}
+              >
                 <span>
                   {saved
                     ? t("saved")

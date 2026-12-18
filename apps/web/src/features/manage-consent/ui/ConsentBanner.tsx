@@ -406,6 +406,10 @@ export function ConsentBanner() {
                 checked={analyticsAllowed}
                 onChange={(event) => setAnalyticsAllowed(event.target.checked)}
               />
+              {/* The same on/off switch as the other settings, instead of a native box. */}
+              <span className="sound-toggle-track" aria-hidden="true">
+                <span />
+              </span>
             </label>
 
             <div className="consent-modal-footer">

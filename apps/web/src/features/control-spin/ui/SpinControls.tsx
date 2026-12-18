@@ -1,8 +1,11 @@
 import { useId } from "react";
 import { useI18n } from "@/shared/lib/i18n";
+import {
+  isValidSpinDuration,
+  MAX_DURATION_SECONDS,
+  MIN_DURATION_SECONDS,
+} from "../model/spin-duration";
 
-const MIN_DURATION_SECONDS = 5;
-const MAX_DURATION_SECONDS = 120;
 const PRESET_DURATIONS = [10, 20, 30];
 
 export function SpinControls({
@@ -18,18 +21,14 @@ export function SpinControls({
   isSpinning: boolean;
   connected: boolean;
   hasEnoughOptions: boolean;
-  setDuration: (duration: string) => void;
+  // immediate: a preset is a final choice; typed digits may still be on their way.
+  setDuration: (duration: string, options?: { immediate?: boolean }) => void;
   onSpin: () => void;
   onCancel: () => void;
 }) {
   const { t } = useI18n();
   const durationHintId = useId();
-  const durationSeconds = Number(duration);
-  const durationIsValid =
-    /^\d+$/.test(duration) &&
-    Number.isInteger(durationSeconds) &&
-    durationSeconds >= MIN_DURATION_SECONDS &&
-    durationSeconds <= MAX_DURATION_SECONDS;
+  const durationIsValid = isValidSpinDuration(duration);
 
   return (
     <>
@@ -47,7 +46,7 @@ export function SpinControls({
                   duration === String(value) ? "time-chip active" : "time-chip"
                 }
                 type="button"
-                onClick={() => setDuration(String(value))}
+                onClick={() => setDuration(String(value), { immediate: true })}
                 disabled={isSpinning}
               >
                 {t("seconds", { value })}

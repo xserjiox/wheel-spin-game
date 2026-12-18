@@ -1,6 +1,13 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { createRoom, restoreRoom, type RoomNavigationState } from "@/entities/room";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  createRoom,
+  type HomeNavigationState,
+  type HomeNotice,
+  restoreRoom,
+  type RoomNavigationState,
+  SPIN_SOUND_STORAGE_KEY,
+} from "@/entities/room";
 import { useSavedRooms, type SavedRoom } from "@/entities/saved-room";
 import {
   clearWheelTemplates,
@@ -8,10 +15,13 @@ import {
   type WheelSetupSelection,
 } from "@/entities/wheel-template";
 import { LanguageSwitcher } from "@/features/change-language";
+import { FEEDBACK_STORAGE_KEY } from "@/features/feature-interest";
 import { SavedRoomList } from "@/features/manage-saved-rooms";
+import { SnowToggleButton } from "@/features/toggle-snow";
 import { WheelTemplatePicker } from "@/features/manage-wheel-templates";
 import { ApiRequestError } from "@/shared/api/http";
 import { trackAnalyticsEvent } from "@/shared/lib/analytics";
+import { HOLIDAY_SNOW_STORAGE_KEY } from "@/shared/lib/holiday";
 import {
   homePathForLocale,
   LOCALE_STORAGE_KEY,
@@ -20,8 +30,10 @@ import {
   translateError,
   useI18n,
 } from "@/shared/lib/i18n";
-import { roomPath } from "@/shared/lib/router";
+import { roomCodeFromInput, roomPath } from "@/shared/lib/router";
+import { isBlankText } from "@/shared/lib/text";
 import { Brand } from "@/shared/ui/brand";
+import { HolidayGarland } from "@/shared/ui/holiday";
 
 type CreateInput = {
   hostName: string;
@@ -46,8 +58,18 @@ const localeLabels: Record<Locale, string> = {
   ms: "Bahasa Melayu",
 };
 
+const homeNoticeKeys = {
+  "room-deleted": "roomDeletedNotice",
+  "own-data-deleted": "ownDataDeletedNotice",
+} as const satisfies Record<HomeNotice, string>;
+
 export function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // A deletion from a room ends here, so the home page confirms that it happened.
+  const [homeNotice, setHomeNotice] = useState<HomeNotice | null>(
+    () => (location.state as HomeNavigationState | null)?.homeNotice ?? null,
+  );
   const { defaultRoomOptions, locale, setLocale, t } = useI18n();
   const localizedDefaultTitle = t("defaultTitle");
   const previousDefaultTitle = useRef(localizedDefaultTitle);
@@ -69,14 +91,31 @@ export function HomePage() {
   const [openingCode, setOpeningCode] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  // The title the setup filled in last; a refresh replaces it only while it is unchanged.
+  const autoTitle = useRef(localizedDefaultTitle);
   const applyWheelSetup = useCallback(
     (selection: WheelSetupSelection | null) => {
       setTemplateOptions(selection?.options ?? null);
       setSelectionMode(selection?.selectionMode ?? "REPEAT");
-      setTitle(selection?.roomTitle ?? localizedDefaultTitle);
+      const nextTitle = selection?.roomTitle ?? localizedDefaultTitle;
+      const previousAutoTitle = autoTitle.current;
+      autoTitle.current = nextTitle;
+      // A title the person typed stays when they pick a scenario, a template or the quick
+      // wheel; only a title the setup filled in (or an empty field) follows the new choice.
+      setTitle((current) =>
+        current === previousAutoTitle || isBlankText(current) ? nextTitle : current,
+      );
     },
     [localizedDefaultTitle],
   );
+
+  useEffect(() => {
+    if (!homeNotice) return;
+    // A reload or Back must not repeat the message.
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    const timer = window.setTimeout(() => setHomeNotice(null), 5_000);
+    return () => window.clearTimeout(timer);
+  }, [homeNotice, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     const oldDefaultTitle = previousDefaultTitle.current;
@@ -88,6 +127,16 @@ export function HomePage() {
 
   const submitCreate = async (event: FormEvent) => {
     event.preventDefault();
+    // The browser accepts spaces in a required field, but the server trims them away.
+    // A password of spaces would lock the room with something nobody sees as a password.
+    if (
+      isBlankText(hostName) ||
+      isBlankText(title) ||
+      (passwordEnabled && !password.trim())
+    ) {
+      setError(t("errorBlankField"));
+      return;
+    }
     setBusy(true);
     setError("");
     const roomPassword = passwordEnabled ? password : "";
@@ -117,6 +166,9 @@ export function HomePage() {
         state: {
           initialRoomState: result.state,
           showInvite: true,
+          // A chosen scenario or template already fills the wheel, so only a default one
+          // starts by asking the host for their own options.
+          customizeWheel: !templateOptions,
         } satisfies RoomNavigationState,
       });
     } catch (submitError) {
@@ -171,6 +223,9 @@ export function HomePage() {
     clearRooms();
     clearWheelTemplates(window.localStorage);
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    window.localStorage.removeItem(SPIN_SOUND_STORAGE_KEY);
+    window.localStorage.removeItem(HOLIDAY_SNOW_STORAGE_KEY);
+    window.localStorage.removeItem(FEEDBACK_STORAGE_KEY);
     window.location.assign("/");
   };
 
@@ -180,9 +235,17 @@ export function HomePage() {
         <Brand />
         <div className="topbar-tools">
           <p className="tagline">{t("tagline")}</p>
+          <SnowToggleButton />
           <LanguageSwitcher />
         </div>
+        <HolidayGarland />
       </header>
+
+      {homeNotice && (
+        <div className="toast" role="status">
+          <span>{t(homeNoticeKeys[homeNotice])}</span>
+        </div>
+      )}
 
       <section className="landing-grid">
         <div className="landing-copy">
@@ -308,7 +371,7 @@ export function HomePage() {
               className="entry-form join-short"
               onSubmit={(event) => {
                 event.preventDefault();
-                const cleanCode = code.trim();
+                const cleanCode = roomCodeFromInput(code);
                 if (cleanCode) {
                   navigate(roomPath(cleanCode), {
                     state: {
@@ -328,7 +391,8 @@ export function HomePage() {
                   className="room-code-input"
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
-                  maxLength={16}
+                  // Long enough for a pasted invite link, which is reduced to its code.
+                  maxLength={300}
                   placeholder={t("codeExample")}
                   autoCapitalize="none"
                   required

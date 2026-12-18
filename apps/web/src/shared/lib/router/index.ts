@@ -1,1 +1,1 @@
-export { roomPath } from "./room-path";
+export { roomCodeFromInput, roomPath } from "./room-path";

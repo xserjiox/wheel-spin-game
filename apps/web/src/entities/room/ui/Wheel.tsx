@@ -3,19 +3,23 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
+import { useHoliday } from "@/shared/lib/holiday";
 import { useI18n } from "@/shared/lib/i18n";
 import { useModalLayer } from "@/shared/lib/modal-layer";
 import { Confetti } from "@/shared/ui/confetti";
+import { SantaHat } from "@/shared/ui/holiday";
 import type { ActiveSpin, Option } from "../model/types";
+import { getWheelColorIndexes } from "../model/wheel-colors";
 import {
   getOptionIndexAtAngle,
   getOptionProbability,
-  getOptionWeight,
   getWheelSegments,
 } from "../model/wheel-weights";
+import { SPIN_SOUND_STORAGE_KEY } from "../model/spin-sound";
 
 const COLORS = [
   "#ff7957",
@@ -26,7 +30,6 @@ const COLORS = [
   "#ef8eae",
   "#d7ff44",
 ];
-const SOUND_STORAGE_KEY = "gatherwheel-spin-sound";
 
 type OptionTooltip = {
   label: string;
@@ -76,6 +79,7 @@ export function Wheel({
   onSpin,
   resultFooter,
   onResultClose,
+  controls,
 }: {
   options: Option[];
   activeSpin: ActiveSpin | null;
@@ -89,8 +93,14 @@ export function Wheel({
   resultFooter?: ReactNode;
   // Fires only when a person closes the result, not when a new spin replaces it.
   onResultClose?: () => void;
+  // More switches shown next to "Spin sound", such as the holiday snow.
+  controls?: ReactNode;
 }) {
   const { localeTag, t } = useI18n();
+  const { active: festive } = useHoliday();
+  // One decimal, like the host's chance controls, so every view shows the same number.
+  const formatChance = (value: number) =>
+    value.toLocaleString(localeTag, { maximumFractionDigits: 1 });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -110,19 +120,25 @@ export function Wheel({
   const [rotation, setRotation] = useState(0);
   const [transition, setTransition] = useState("none");
   const [winner, setWinner] = useState("");
+  // The wheel a result was spun on stays in place until the result is closed, so the
+  // pointer still shows the winner after a no-repeat round sets it aside.
+  const [resultOptions, setResultOptions] = useState<Option[] | null>(null);
   const onResultCloseRef = useRef(onResultClose);
+  const latestActiveSpin = useRef(activeSpin);
   useEffect(() => {
     onResultCloseRef.current = onResultClose;
+    latestActiveSpin.current = activeSpin;
   });
   const closeResult = useCallback(() => {
     setWinner("");
+    setResultOptions(null);
     onResultCloseRef.current?.();
   }, []);
   const isTopResultLayer = useModalLayer(Boolean(winner));
   const [optionTooltip, setOptionTooltip] = useState<OptionTooltip | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(() => {
     try {
-      return window.localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
+      return window.localStorage.getItem(SPIN_SOUND_STORAGE_KEY) !== "off";
     } catch {
       return true;
     }
@@ -130,7 +146,13 @@ export function Wheel({
   const setCenterRef = useCallback((element: HTMLElement | null) => {
     centerRef.current = element;
   }, []);
-  const visibleOptions = activeSpin?.optionsSnapshot ?? options;
+  const visibleOptions = activeSpin?.optionsSnapshot ?? resultOptions ?? options;
+  const colorIndexes = useMemo(
+    () => getWheelColorIndexes(visibleOptions),
+    [visibleOptions],
+  );
+  // The empty-wheel label is drawn on the turning canvas, so it is turned back upright.
+  const emptyLabelRotation = visibleOptions.length ? 0 : rotation;
   const emptyLabel = t("addOptions");
   const centerStatusLabel = !connected
     ? t("loadingCenter")
@@ -144,13 +166,14 @@ export function Wheel({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const draw = () =>
-      drawWheel(
-        canvas,
-        visibleOptions,
+      drawWheel(canvas, {
+        options: visibleOptions,
+        colorIndexes,
         emptyLabel,
-        canvas.clientWidth,
-        centerRef.current?.offsetWidth ?? 0,
-      );
+        emptyLabelRotation,
+        layoutWidth: canvas.clientWidth,
+        centerSize: centerRef.current?.offsetWidth ?? 0,
+      });
     draw();
     const observer = new ResizeObserver(() => {
       draw();
@@ -159,7 +182,7 @@ export function Wheel({
     if (centerRef.current) observer.observe(centerRef.current);
     document.fonts?.ready.then(() => draw());
     return () => observer.disconnect();
-  }, [emptyLabel, visibleOptions]);
+  }, [colorIndexes, emptyLabel, emptyLabelRotation, visibleOptions]);
 
   const showOptionTooltip = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const stage = stageRef.current;
@@ -200,10 +223,7 @@ export function Wheel({
 
     setOptionTooltip({
       label: hoveredOption.label,
-      probability: `${getOptionProbability(
-        hoveredOption,
-        visibleOptions,
-      ).toLocaleString(localeTag, { maximumFractionDigits: 2 })}%`,
+      probability: `${formatChance(getOptionProbability(hoveredOption, visibleOptions))}%`,
       left: Math.max(
         tooltipHalfWidth,
         Math.min(bounds.width - tooltipHalfWidth, localX),
@@ -221,10 +241,26 @@ export function Wheel({
     return audioContext.current;
   }, [soundEnabled]);
 
+  // Browsers start sound only after the person has interacted with the page. Guests never
+  // press the wheel, and the host may start it from the panel, so the first tap or key
+  // anywhere prepares the sound that the switch already shows as on.
+  useEffect(() => {
+    if (!soundEnabled) return;
+    const prepareSound = () => {
+      ensureAudioContext();
+    };
+    window.addEventListener("pointerdown", prepareSound, { capture: true });
+    window.addEventListener("keydown", prepareSound, { capture: true });
+    return () => {
+      window.removeEventListener("pointerdown", prepareSound, { capture: true });
+      window.removeEventListener("keydown", prepareSound, { capture: true });
+    };
+  }, [ensureAudioContext, soundEnabled]);
+
   const handleSoundChange = (enabled: boolean) => {
     setSoundEnabled(enabled);
     try {
-      window.localStorage.setItem(SOUND_STORAGE_KEY, enabled ? "on" : "off");
+      window.localStorage.setItem(SPIN_SOUND_STORAGE_KEY, enabled ? "on" : "off");
     } catch {
       // Sound still works for this session when storage is unavailable.
     }
@@ -255,6 +291,7 @@ export function Wheel({
       if (soundEnabled && audioContext.current?.state === "running") {
         playWheelStop(audioContext.current);
       }
+      setResultOptions(spin.optionsSnapshot);
       setWinner(spin.winnerLabel);
     },
     [clearSpinSchedule, soundEnabled],
@@ -316,19 +353,31 @@ export function Wheel({
     if (spin) synchronizeSpin(spin);
   };
 
+  // Keyed by the spin id alone: a newer copy of the same spin in a later room state
+  // must not restart it or clear its result.
+  const activeSpinId = activeSpin?.id ?? null;
   useEffect(() => {
-    if (!activeSpin) return;
-    if (handledSpin.current === activeSpin.id) return;
-    clearSpinSchedule();
-    currentSpin.current = activeSpin;
-    handledSpin.current = activeSpin.id;
-    setWinner("");
-    synchronizeSpin(activeSpin);
-  }, [activeSpin, clearSpinSchedule, synchronizeSpin]);
+    const spin = latestActiveSpin.current;
+    if (!spin || spin.id !== activeSpinId) return;
+    if (handledSpin.current !== spin.id) {
+      clearSpinSchedule();
+      currentSpin.current = spin;
+      handledSpin.current = spin.id;
+      setWinner("");
+      setResultOptions(null);
+    }
+    // Scheduling again is harmless, and needed when the wheel mounts during a spin:
+    // React's strict mode runs effect cleanups once, which clears the first schedule.
+    syncCurrentSpin.current();
+  }, [activeSpinId, clearSpinSchedule]);
 
   useEffect(() => {
-    if (!activeSpin || !soundEnabled || !audioContext.current) return;
-    const context = audioContext.current;
+    if (!activeSpin || !soundEnabled) return;
+    // A page that was already used (joined, clicked) may start sound without a new tap.
+    const context =
+      audioContext.current ??
+      (navigator.userActivation?.hasBeenActive ? ensureAudioContext() : null);
+    if (!context) return;
     const startAt = new Date(activeSpin.startedAt).getTime();
     const endAt = startAt + activeSpin.durationMs;
     let previousOptionIndex = -1;
@@ -354,7 +403,7 @@ export function Wheel({
       if (soundFrame.current !== null) cancelAnimationFrame(soundFrame.current);
       soundFrame.current = null;
     };
-  }, [activeSpin, rotation, soundEnabled]);
+  }, [activeSpin, ensureAudioContext, rotation, soundEnabled]);
 
   useEffect(() => {
     if (!canceledSpinId || handledSpin.current !== canceledSpinId) return;
@@ -362,6 +411,7 @@ export function Wheel({
     currentSpin.current = null;
     handledSpin.current = null;
     setWinner("");
+    setResultOptions(null);
     setRotation((current) => readRenderedRotation(wrapRef.current, current));
     setTransition("none");
   }, [canceledSpinId, clearSpinSchedule]);
@@ -439,8 +489,9 @@ export function Wheel({
 
   return (
     <>
-      <div className="wheel-stage" ref={stageRef}>
+      <div className={`wheel-stage ${festive ? "is-festive" : ""}`} ref={stageRef}>
         <div className="pointer" aria-hidden="true" />
+        {festive && <SantaHat spinning={Boolean(activeSpin)} />}
         <div
           ref={wrapRef}
           className="wheel-wrap"
@@ -495,28 +546,27 @@ export function Wheel({
           </button>
         )}
       </div>
-      <label className="wheel-sound-toggle">
-        <input
-          type="checkbox"
-          checked={soundEnabled}
-          onChange={(event) => handleSoundChange(event.target.checked)}
-        />
-        <span className="sound-toggle-track" aria-hidden="true">
-          <span />
-        </span>
-        <span>{t("spinSound")}</span>
-      </label>
+      <div className="wheel-toggles">
+        <label className="wheel-sound-toggle">
+          <input
+            type="checkbox"
+            checked={soundEnabled}
+            onChange={(event) => handleSoundChange(event.target.checked)}
+          />
+          <span className="sound-toggle-track" aria-hidden="true">
+            <span />
+          </span>
+          <span>{t("spinSound")}</span>
+        </label>
+        {controls}
+      </div>
       {!isHost && visibleOptions.length > 0 && (
         <div className="wheel-public-weights" aria-label={t("slotProbabilities")}>
           {visibleOptions.map((option) => (
             <span key={option.id}>
-              {`${option.label} · ${t("weightShort")} ${getOptionWeight(
-                option,
-              ).toLocaleString(localeTag, {
-                maximumFractionDigits: 2,
-              })} · ${getOptionProbability(option, visibleOptions).toLocaleString(
-                localeTag,
-                { maximumFractionDigits: 2 },
+              {/* Only the chance: the stored weight is an internal number whose scale changes. */}
+              {`${option.label} · ${formatChance(
+                getOptionProbability(option, visibleOptions),
               )}%`}
             </span>
           ))}
@@ -536,7 +586,7 @@ export function Wheel({
             tabIndex={-1}
             onClick={closeResult}
           />
-          <Confetti />
+          <Confetti variant={festive ? "holiday" : "classic"} />
           <div className="result-card">
             <button
               ref={closeButtonRef}
@@ -578,10 +628,21 @@ function readRenderedRotation(element: HTMLElement | null, fallback: number): nu
 
 function drawWheel(
   canvas: HTMLCanvasElement,
-  options: Option[],
-  emptyLabel: string,
-  layoutWidth: number,
-  centerSize: number,
+  {
+    options,
+    colorIndexes,
+    emptyLabel,
+    emptyLabelRotation,
+    layoutWidth,
+    centerSize,
+  }: {
+    options: Option[];
+    colorIndexes: ReadonlyMap<string, number>;
+    emptyLabel: string;
+    emptyLabelRotation: number;
+    layoutWidth: number;
+    centerSize: number;
+  },
 ): void {
   const size = Math.max(260, Math.round(layoutWidth || canvas.clientWidth || 570));
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -606,7 +667,11 @@ function drawWheel(
     context.font = `700 ${Math.max(13, size * 0.032)}px Manrope, sans-serif`;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText(emptyLabel, center, center - radius * 0.27);
+    context.save();
+    context.translate(center, center);
+    context.rotate((-emptyLabelRotation * Math.PI) / 180);
+    context.fillText(emptyLabel, 0, -radius * 0.27);
+    context.restore();
     return;
   }
 
@@ -617,10 +682,15 @@ function drawWheel(
   const maxLabelWidth = Math.max(24, outerLabelRadius - centerRadius - centerGap);
   getWheelSegments(options).forEach(({ option, index, start, end, arc }) => {
     context.beginPath();
-    context.moveTo(center, center);
-    context.arc(center, center, radius, start, end);
-    context.closePath();
-    context.fillStyle = COLORS[index % COLORS.length];
+    if (arc >= Math.PI * 2 - 1e-9) {
+      // A single slot is a whole circle: a wedge outline would add a line to the centre.
+      context.arc(center, center, radius, 0, Math.PI * 2);
+    } else {
+      context.moveTo(center, center);
+      context.arc(center, center, radius, start, end);
+      context.closePath();
+    }
+    context.fillStyle = COLORS[colorIndexes.get(option.id) ?? index % COLORS.length];
     context.fill();
     context.strokeStyle = "#1d211b";
     context.lineWidth = Math.max(1, size * 0.003);

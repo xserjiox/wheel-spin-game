@@ -11,9 +11,11 @@ import {
 } from "react";
 import {
   type Ack,
+  areChancesEven,
   getOptionChanceMaximum,
   getOptionProbability,
-  getOptionWeight,
+  getWheelColorIndexes,
+  type HomeNotice,
   MIN_OPTION_CHANCE,
   type Option,
   type RoomState,
@@ -23,7 +25,7 @@ import {
 import { trackAnalyticsEvent } from "@/shared/lib/analytics";
 import { readSavedRooms, removeSavedRoom, saveRoom } from "@/entities/saved-room";
 import { LanguageSwitcher } from "@/features/change-language";
-import { SpinControls } from "@/features/control-spin";
+import { isValidSpinDuration, SpinControls } from "@/features/control-spin";
 import {
   CustomizeWheelStep,
   type CustomizeWheelResult,
@@ -48,31 +50,54 @@ import { MyProposals } from "@/features/manage-proposals";
 import { SaveRoomPrompt } from "@/features/manage-saved-rooms";
 import { SaveWheelTemplate } from "@/features/manage-wheel-templates";
 import { ShareRoomButton } from "@/features/share-room";
+import { SnowSwitch } from "@/features/toggle-snow";
 import { useI18n } from "@/shared/lib/i18n";
+import { isBlankText } from "@/shared/lib/text";
 import { Brand } from "@/shared/ui/brand";
+import { HolidayGarland } from "@/shared/ui/holiday";
 import { EditableRoomTitle } from "./EditableRoomTitle";
+import { roomDocumentTitle } from "./room-document-title";
 import { RoomSettings } from "./RoomSettings";
 
 type Tab = "options" | "proposals" | "participants" | "history" | "settings";
+
+// Russian and Ukrainian use a separate form for 2–4 (and 22–24…): «2 участника».
+function participantCountKey(
+  count: number,
+  localeTag: string,
+): "participant" | "participantsFew" | "participants" {
+  const form = new Intl.PluralRules(localeTag).select(count);
+  if (form === "one") return "participant";
+  return form === "few" ? "participantsFew" : "participants";
+}
 
 export function RoomPage({
   code,
   initialState,
   showInvite = false,
+  customizeWheel = true,
   onInviteClosed,
   onExit,
 }: {
   code: string;
   initialState: RoomState;
   showInvite?: boolean;
+  customizeWheel?: boolean;
   onInviteClosed?: () => void;
-  onExit: () => void;
+  onExit: (notice?: HomeNotice) => void;
 }) {
-  const { t } = useI18n();
+  const { localeTag, t } = useI18n();
   const { state, connected, error, clearError, canceledSpinId, exitReason, command } =
     useRoom(code, initialState);
   const [tab, setTab] = useState<Tab>("options");
-  const [duration, setDuration] = useState("20");
+  // The room keeps the host's spin time, so a reload, another tab or a leader uses the same one.
+  const [duration, setDuration] = useState(() =>
+    String(initialState.spinDurationMs / 1_000),
+  );
+  const durationTimer = useRef<number | null>(null);
+  // A typed time not yet sent; it is sent on leaving or reloading so the choice is not lost.
+  const pendingDuration = useRef<number | null>(null);
+  const notifiedCancel = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
   const [isSaved, setIsSaved] = useState(() =>
     readSavedRooms(window.localStorage).some((room) => room.code === code),
@@ -97,7 +122,35 @@ export function RoomPage({
     () => state.options.filter((option) => !option.excluded),
     [state.options],
   );
+  const durationIsValid = isValidSpinDuration(duration);
+  // In no-repeat mode the wheel can run out of choices while the list still has them.
+  const roundFinished = state.options.length >= 2 && availableOptions.length < 2;
 
+  useEffect(() => {
+    setDuration(String(state.spinDurationMs / 1_000));
+  }, [state.spinDurationMs]);
+  const flushDuration = useCallback(() => {
+    if (durationTimer.current !== null) window.clearTimeout(durationTimer.current);
+    durationTimer.current = null;
+    const durationMs = pendingDuration.current;
+    pendingDuration.current = null;
+    if (durationMs !== null) void command("room.updateSpinDuration", { durationMs });
+  }, [command]);
+  // The socket closes when the room unmounts, so the last typed time goes out before that:
+  // when the page is hidden for a reload or a closed tab, and when the logo is pressed.
+  useEffect(() => {
+    window.addEventListener("pagehide", flushDuration);
+    return () => {
+      window.removeEventListener("pagehide", flushDuration);
+      if (durationTimer.current !== null) window.clearTimeout(durationTimer.current);
+    };
+  }, [flushDuration]);
+  // Guests see the wheel stop at once, so they are told the host called the spin off.
+  useEffect(() => {
+    if (!canceledSpinId || isHost || notifiedCancel.current === canceledSpinId) return;
+    notifiedCancel.current = canceledSpinId;
+    setNotice(t("spinCanceledNotice"));
+  }, [canceledSpinId, isHost, t]);
   useEffect(() => {
     if (isSaved) saveRoom(window.localStorage, state);
   }, [isSaved, state.code, state.expiresAt, state.role, state.title]);
@@ -109,31 +162,73 @@ export function RoomPage({
     const timer = setTimeout(() => setNotice(""), 2_500);
     return () => clearTimeout(timer);
   }, [notice]);
+  // An error stays a little longer than a notice, but does not cover the room for good.
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(clearError, 6_000);
+    return () => clearTimeout(timer);
+  }, [clearError, error]);
+  // The tab shows the room's own title, the same one the server puts in a shared link.
+  useEffect(() => {
+    document.title = roomDocumentTitle(state.title);
+    return () => {
+      document.title = t("metaTitle");
+    };
+  }, [state.title, t]);
 
   const statusText = useMemo(() => {
     if (!connected) return t("reconnecting");
     if (isSpinning) return t("wheelSpinning");
-    return state.canSpin ? t("ready") : t("waitingHost");
-  }, [connected, isSpinning, state.canSpin, t]);
+    if (availableOptions.length < 2) {
+      if (!isHost) return roundFinished ? t("waitingNewRound") : t("waitingHost");
+      return roundFinished ? t("errorNeedAvailableOptions") : t("addTwo");
+    }
+    if (!state.canSpin) return t("waitingHost");
+    // The spin button is off until the custom time is valid, so the status says why.
+    return durationIsValid ? t("ready") : t("durationRange");
+  }, [
+    availableOptions.length,
+    connected,
+    durationIsValid,
+    isHost,
+    isSpinning,
+    roundFinished,
+    state.canSpin,
+    t,
+  ]);
 
   if (exitReason) {
-    return <RemovedFromRoomScreen reason={exitReason} onHome={onExit} />;
+    return <RemovedFromRoomScreen reason={exitReason} onHome={() => onExit()} />;
   }
 
   const run = async () => {
-    const durationSeconds = Number(duration);
-    if (
-      !Number.isInteger(durationSeconds) ||
-      durationSeconds < 5 ||
-      durationSeconds > 120
-    ) {
-      return;
-    }
+    if (!durationIsValid) return;
     const result = await command("spin.start", {
       requestId: crypto.randomUUID(),
-      durationMs: durationSeconds * 1_000,
+      // A leader spins for the time the host chose; the server keeps it for the room.
+      ...(isHost ? { durationMs: Number(duration) * 1_000 } : {}),
     });
     if (result.ok) trackAnalyticsEvent("spin_start");
+  };
+
+  const changeDuration = (
+    nextDuration: string,
+    { immediate = false }: { immediate?: boolean } = {},
+  ) => {
+    setDuration(nextDuration);
+    if (durationTimer.current !== null) window.clearTimeout(durationTimer.current);
+    durationTimer.current = null;
+    pendingDuration.current = null;
+    if (!isHost || !isValidSpinDuration(nextDuration)) return;
+    const durationMs = Number(nextDuration) * 1_000;
+    if (durationMs === state.spinDurationMs) return;
+    pendingDuration.current = durationMs;
+    if (immediate) {
+      flushDuration();
+      return;
+    }
+    // Typing 120 passes through 1 and 12; only the time the host stops at is saved.
+    durationTimer.current = window.setTimeout(flushDuration, 400);
   };
 
   const cancelSpin = async () => {
@@ -185,7 +280,7 @@ export function RoomPage({
 
   // Only the dialog that opens right after creation starts with tailoring the wheel.
   const customizeStep: InviteCustomizeStep | undefined =
-    inviteVariant === "created"
+    inviteVariant === "created" && customizeWheel
       ? ({ next, titleId }) => (
           <CustomizeWheelStep
             titleId={titleId}
@@ -202,11 +297,16 @@ export function RoomPage({
   return (
     <main className="room-shell">
       <header className="room-topbar">
-        <Brand onClick={onExit} />
+        <Brand
+          onClick={() => {
+            flushDuration();
+            onExit();
+          }}
+        />
         <div className="room-summary">
           <span className={`connection-dot ${connected ? "online" : ""}`} />
           <span className="participant-count">
-            {t(state.participantCount === 1 ? "participant" : "participants", {
+            {t(participantCountKey(state.participantCount, localeTag), {
               count: state.participantCount,
             })}
           </span>
@@ -218,13 +318,16 @@ export function RoomPage({
         <div className="room-actions">
           <LanguageSwitcher />
           <span className="identity-pill">
-            {state.displayName}
+            <span className="identity-name" title={state.displayName}>
+              {state.displayName}
+            </span>
             {(isHost || state.canSpin) && (
               <b>{isHost ? t("hostBadge") : t("spinnerBadge")}</b>
             )}
           </span>
           <ShareRoomButton onOpen={() => setInviteVariant("share")} />
         </div>
+        <HolidayGarland />
       </header>
 
       {(notice || error) && (
@@ -233,8 +336,6 @@ export function RoomPage({
           {error && <button onClick={clearError}>×</button>}
         </div>
       )}
-
-      {surveyOpen && <MissingFeatureSurvey onClose={closeSurvey} />}
 
       {inviteVariant && (
         <InviteRoomDialog
@@ -281,7 +382,11 @@ export function RoomPage({
             activeSpin={state.activeSpin}
             canceledSpinId={canceledSpinId}
             canSpin={
-              state.canSpin && connected && !isSpinning && availableOptions.length >= 2
+              state.canSpin &&
+              connected &&
+              !isSpinning &&
+              availableOptions.length >= 2 &&
+              durationIsValid
             }
             canControlSpin={state.canSpin}
             isHost={isHost}
@@ -293,6 +398,7 @@ export function RoomPage({
               ) : undefined
             }
             onResultClose={offerSurvey}
+            controls={<SnowSwitch />}
           />
 
           {state.selectionMode === "ELIMINATION" && (
@@ -319,6 +425,8 @@ export function RoomPage({
             selectionMode={state.selectionMode}
             onStatus={setNotice}
           />
+
+          {surveyOpen && <MissingFeatureSurvey onClose={closeSurvey} />}
         </section>
 
         <aside className="control-panel room-panel">
@@ -356,10 +464,14 @@ export function RoomPage({
                 disabled={isSpinning}
                 connected={connected}
                 duration={duration}
-                setDuration={setDuration}
+                setDuration={changeDuration}
                 add={(label) => command("option.add", { label })}
                 updateChance={(optionId, chance) =>
                   command("option.updateChance", { optionId, chance })
+                }
+                resetChance={(optionId) => command("option.resetChance", { optionId })}
+                unlockChance={(optionId) =>
+                  command("option.unlockChance", { optionId })
                 }
                 equalizeChances={() => command("options.equalize", {})}
                 remove={(optionId) => command("option.remove", { optionId })}
@@ -465,6 +577,8 @@ function HostOptions({
   setDuration,
   add,
   updateChance,
+  resetChance,
+  unlockChance,
   equalizeChances,
   remove,
   restore,
@@ -477,9 +591,11 @@ function HostOptions({
   disabled: boolean;
   connected: boolean;
   duration: string;
-  setDuration: (duration: string) => void;
+  setDuration: (duration: string, options?: { immediate?: boolean }) => void;
   add: (label: string) => Promise<unknown>;
   updateChance: (id: string, chance: number) => Promise<unknown>;
+  resetChance: (id: string) => Promise<unknown>;
+  unlockChance: (id: string) => Promise<unknown>;
   equalizeChances: () => Promise<unknown>;
   remove: (id: string) => Promise<unknown>;
   restore: (id: string) => Promise<unknown>;
@@ -490,12 +606,79 @@ function HostOptions({
 }) {
   const { t } = useI18n();
   const [label, setLabel] = useState("");
+  const [blankLabel, setBlankLabel] = useState(false);
   const availableOptions = state.options.filter((option) => !option.excluded);
   const excludedCount = state.options.length - availableOptions.length;
+  // The same colours as the wheel; a slot set aside keeps the colour of its place.
+  const wheelColors = getWheelColorIndexes(availableOptions);
+  const colorOf = (option: Option) => wheelColors.get(option.id) ?? option.position % 7;
   // Set-aside slots count too, so a restored slot comes back with an equal share.
-  const chancesAreEqual = state.options.every(
-    (option) => getOptionWeight(option) === getOptionWeight(state.options[0]),
+  // A visible lock alone is worth clearing as well, so the next edit spreads evenly again.
+  const chancesAreEqual =
+    areChancesEven(state.options) &&
+    !availableOptions.some((option) => option.chanceLocked);
+  const chanceOf = (option: Option) =>
+    option.excluded ? 0 : getOptionProbability(option, availableOptions);
+  // One string per state, so the effect below runs only when a shown chance moves.
+  const chanceSignature = state.options
+    .map((option) => `${option.id}:${chanceOf(option).toFixed(1)}`)
+    .join("|");
+  const previousChancesRef = useRef<Map<string, number> | null>(null);
+  // The slot the host just edited is not highlighted: they already look at it.
+  const editedOptionIdRef = useRef<string | null>(null);
+  const [changedChanceIds, setChangedChanceIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
   );
+
+  // Briefly marks the rows whose chance moved because another slot changed, so the
+  // redistribution is visible where it happens.
+  useEffect(() => {
+    const current = new Map(
+      chanceSignature
+        .split("|")
+        .filter(Boolean)
+        .map((entry) => {
+          const [id, value] = entry.split(":");
+          return [id, Number(value)] as const;
+        }),
+    );
+    const previous = previousChancesRef.current;
+    previousChancesRef.current = current;
+    if (!previous) return;
+    // A spin in no-repeat mode, a restore or a new round moves every chance at once;
+    // that is not a redistribution worth pointing at.
+    const roundChanged = [...current].some(
+      ([id, value]) => previous.has(id) && (previous.get(id) === 0) !== (value === 0),
+    );
+    const edited = editedOptionIdRef.current;
+    const changed = new Set(
+      roundChanged
+        ? []
+        : [...current]
+            .filter(([id, value]) => {
+              const before = previous.get(id) ?? 0;
+              return id !== edited && before > 0 && value > 0 && before !== value;
+            })
+            .map(([id]) => id),
+    );
+    setChangedChanceIds(changed);
+    if (changed.size === 0) return;
+    const timer = window.setTimeout(() => setChangedChanceIds(new Set()), 1600);
+    return () => window.clearTimeout(timer);
+  }, [chanceSignature]);
+
+  // The room state of an edit arrives before its reply, so the mark lasts until then.
+  const markEdited = async (id: string, send: () => Promise<unknown>) => {
+    editedOptionIdRef.current = id;
+    try {
+      return await send();
+    } finally {
+      if (editedOptionIdRef.current === id) editedOptionIdRef.current = null;
+    }
+  };
+  const editChance = (id: string, chance: number) =>
+    markEdited(id, () => updateChance(id, chance));
+  const resetOptionChance = (id: string) => markEdited(id, () => resetChance(id));
   const choiceCountLabel =
     state.selectionMode === "ELIMINATION"
       ? t("availableChoices", {
@@ -505,7 +688,11 @@ function HostOptions({
       : t("slotCount", { count: state.options.length });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!label.trim()) return;
+    // Spaces alone are not a slot; say so instead of ignoring the click.
+    if (isBlankText(label)) {
+      setBlankLabel(label.length > 0);
+      return;
+    }
     const result = await add(label);
     if ((result as { ok?: boolean }).ok) setLabel("");
   };
@@ -582,16 +769,25 @@ function HostOptions({
       <form className="add-form" onSubmit={submit}>
         <input
           value={label}
-          onChange={(event) => setLabel(event.target.value)}
+          onChange={(event) => {
+            setLabel(event.target.value);
+            setBlankLabel(false);
+          }}
           maxLength={80}
           placeholder={t("optionExample")}
           disabled={disabled}
           aria-label={t("newSlot")}
+          aria-invalid={blankLabel || undefined}
         />
         <button className="add-button" disabled={disabled} aria-label={t("addSlot")}>
           +
         </button>
       </form>
+      {blankLabel && (
+        <p className="form-error" role="alert">
+          {t("errorBlankField")}
+        </p>
+      )}
       <p className="weight-chance-hint">
         <span aria-hidden="true">i</span>
         {t("weightChanceHint")}
@@ -608,17 +804,17 @@ function HostOptions({
         </button>
       )}
       <div className="options-list">
-        {state.options.map((option, index) => {
-          const chance = option.excluded
-            ? 0
-            : getOptionProbability(option, availableOptions);
+        {state.options.map((option) => {
+          const chance = chanceOf(option);
+          const rowClasses = [
+            "option-row",
+            option.excluded ? "excluded" : "",
+            changedChanceIds.has(option.id) ? "chance-changed" : "",
+          ];
 
           return (
-            <div
-              className={`option-row ${option.excluded ? "excluded" : ""}`}
-              key={option.id}
-            >
-              <span className={`option-color color-${index % 7}`} />
+            <div className={rowClasses.filter(Boolean).join(" ")} key={option.id}>
+              <span className={`option-color color-${colorOf(option)}`} />
               <div className="option-main">
                 <div className="option-heading">
                   <span className="option-name">{option.label}</span>
@@ -631,7 +827,9 @@ function HostOptions({
                     availableOptions.length > 0 ? 100 / availableOptions.length : 100
                   }
                   disabled={disabled || !connected || availableOptions.length < 2}
-                  updateChance={updateChance}
+                  updateChance={editChance}
+                  resetChance={resetOptionChance}
+                  unlockChance={unlockChance}
                 />
               </div>
               <div className="option-actions">
@@ -662,7 +860,11 @@ function HostOptions({
           );
         })}
       </div>
-      {availableOptions.length < 2 && <p className="probability">{t("addTwo")}</p>}
+      {availableOptions.length < 2 && (
+        <p className="probability">
+          {state.options.length >= 2 ? t("errorNeedAvailableOptions") : t("addTwo")}
+        </p>
+      )}
       <div className="panel-divider" />
       <SpinControls
         duration={duration}
@@ -684,6 +886,8 @@ export function OptionChanceControl({
   equalChance,
   disabled,
   updateChance,
+  resetChance,
+  unlockChance,
 }: {
   option: Option;
   chance: number;
@@ -691,6 +895,8 @@ export function OptionChanceControl({
   equalChance: number;
   disabled: boolean;
   updateChance: (id: string, chance: number) => Promise<unknown>;
+  resetChance: (id: string) => Promise<unknown>;
+  unlockChance: (id: string) => Promise<unknown>;
 }) {
   const { localeTag, t } = useI18n();
   const formatChance = (value: number) =>
@@ -699,7 +905,15 @@ export function OptionChanceControl({
   const controlsId = useId();
   const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState(() => formatChance(chance));
+  // Shown after a typed chance outside the range was put back, so the reset is explained.
+  const [rangeHint, setRangeHint] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const cancelEditRef = useRef(false);
+  // Set once the host typed or dragged: confirming the same value then locks the slot.
+  const touchedRef = useRef(false);
+  // While the thumb is held, a pause does not send a passing value: only letting go does,
+  // so overshooting on the way does not push locked slots down.
+  const draggingRef = useRef(false);
   const chanceDisabled =
     disabled || option.excluded === true || maxChance <= MIN_OPTION_CHANCE;
 
@@ -718,35 +932,48 @@ export function OptionChanceControl({
     [],
   );
 
+  // Chances are kept to one decimal, so 12,55 becomes 12,6 instead of being refused.
   const parseChance = (value: string) => {
     const normalized = value.trim().replace(",", ".");
-    if (!/^\d+(?:\.\d{0,1})?$/.test(normalized)) return null;
-    const valueAsNumber = Number(normalized);
-    return valueAsNumber >= MIN_OPTION_CHANCE && valueAsNumber <= maxChance
-      ? roundChance(valueAsNumber)
-      : null;
+    if (!/^\d+(?:\.\d*)?$/.test(normalized)) return null;
+    const rounded = roundChance(Number(normalized));
+    return rounded >= MIN_OPTION_CHANCE && rounded <= maxChance ? rounded : null;
   };
 
   const commit = async (nextChance: number) => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = null;
     setDraft(formatChance(nextChance));
-    if (Math.abs(nextChance - chance) < 0.05) return;
+    const touched = touchedRef.current;
+    touchedRef.current = false;
+    // An unchanged value is sent only to lock a slot the host deliberately confirmed.
+    if (Math.abs(nextChance - chance) < 0.05 && (!touched || option.chanceLocked))
+      return;
     const result = (await updateChance(option.id, nextChance)) as { ok?: boolean };
     if (result.ok === false) setDraft(formatChance(chance));
   };
 
   const scheduleCommit = (nextChance: number) => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => void commit(nextChance), 180);
+    // A long hold still saves, in case the release happens outside the page.
+    const delay = draggingRef.current ? 1500 : 180;
+    timerRef.current = window.setTimeout(() => void commit(nextChance), delay);
   };
 
+  const finishDrag = () => {
+    draggingRef.current = false;
+    const value = parseChance(draft);
+    if (value !== null) void commit(value);
+  };
+
+  // The slider moves in whole percents; tenths are for typing.
   const applySliderChance = (nextChance: number) => {
     const clamped = Math.min(
       maxChance,
-      Math.max(MIN_OPTION_CHANCE, roundChance(nextChance)),
+      Math.max(MIN_OPTION_CHANCE, Math.round(nextChance)),
     );
     setDraft(formatChance(clamped));
+    touchedRef.current = true;
     scheduleCommit(clamped);
   };
 
@@ -761,6 +988,7 @@ export function OptionChanceControl({
     value: formatChance(chance),
   });
   const isEqualChance = Math.abs(chance - equalChance) < 0.05;
+  const locked = option.chanceLocked === true && option.excluded !== true;
 
   const chanceInput = (
     <span className="option-chance-value">
@@ -770,16 +998,31 @@ export function OptionChanceControl({
         value={draft}
         disabled={chanceDisabled}
         aria-label={label}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setRangeHint(false);
+          touchedRef.current = true;
+        }}
         onBlur={() => {
+          // Escape blurs the field too; the draft in this render is still the typed one.
+          if (cancelEditRef.current) {
+            cancelEditRef.current = false;
+            touchedRef.current = false;
+            setDraft(formatChance(chance));
+            return;
+          }
           const nextChance = parseChance(draft);
-          if (nextChance === null) setDraft(formatChance(chance));
-          else void commit(nextChance);
+          if (nextChance === null) {
+            touchedRef.current = false;
+            setRangeHint(draft.trim() !== "" && draft !== formatChance(chance));
+            setDraft(formatChance(chance));
+          } else void commit(nextChance);
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
           if (event.key === "Escape") {
-            setDraft(formatChance(chance));
+            cancelEditRef.current = true;
+            setRangeHint(false);
             event.currentTarget.blur();
           }
         }}
@@ -788,41 +1031,65 @@ export function OptionChanceControl({
     </span>
   );
 
+  const lockButton = locked && (
+    <button
+      className="option-chance-lock"
+      type="button"
+      disabled={chanceDisabled}
+      aria-label={t("unlockChanceFor", { name: option.label })}
+      title={t("chanceLockedHint")}
+      onClick={() => void unlockChance(option.id)}
+    >
+      <svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true">
+        <path
+          d="M3 6V4a3 3 0 0 1 6 0v2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        <rect x="1" y="6" width="10" height="7" rx="1" fill="currentColor" />
+      </svg>
+    </button>
+  );
+
   return (
     <div className={`option-chance-editor ${expanded ? "expanded" : ""}`}>
-      {expanded ? (
-        <div className="option-chance-direct-editor">
-          <label className="option-chance-input">
-            <span>{t("chanceShort")}</span>
-            {chanceInput}
-          </label>
+      <div className="option-chance-head">
+        {lockButton}
+        {expanded ? (
+          <div className="option-chance-direct-editor">
+            <label className="option-chance-input">
+              <span>{t("chanceShort")}</span>
+              {chanceInput}
+            </label>
+            <button
+              className="option-chance-collapse"
+              type="button"
+              disabled={chanceDisabled}
+              aria-expanded="true"
+              aria-controls={controlsId}
+              aria-label={t("hideWeightEditorFor", { name: option.label })}
+              onClick={() => setExpanded(false)}
+            >
+              <span className="option-chance-chevron" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
           <button
-            className="option-chance-collapse"
+            className="option-chance-toggle"
             type="button"
             disabled={chanceDisabled}
-            aria-expanded="true"
+            aria-expanded="false"
             aria-controls={controlsId}
-            aria-label={t("hideWeightEditorFor", { name: option.label })}
-            onClick={() => setExpanded(false)}
+            aria-label={t("showWeightEditorFor", { name: option.label })}
+            onClick={() => setExpanded(true)}
           >
+            <span>{t("chanceShort")}</span>
+            <strong>{formatChance(chance)}%</strong>
             <span className="option-chance-chevron" aria-hidden="true" />
           </button>
-        </div>
-      ) : (
-        <button
-          className="option-chance-toggle"
-          type="button"
-          disabled={chanceDisabled}
-          aria-expanded="false"
-          aria-controls={controlsId}
-          aria-label={t("showWeightEditorFor", { name: option.label })}
-          onClick={() => setExpanded(true)}
-        >
-          <span>{t("chanceShort")}</span>
-          <strong>{formatChance(chance)}%</strong>
-          <span className="option-chance-chevron" aria-hidden="true" />
-        </button>
-      )}
+        )}
+      </div>
       {expanded && (
         <div className="option-chance-control" id={controlsId}>
           <input
@@ -830,7 +1097,7 @@ export function OptionChanceControl({
             type="range"
             min={MIN_OPTION_CHANCE}
             max={maxChance}
-            step="0.1"
+            step="1"
             value={sliderValue}
             style={
               {
@@ -840,10 +1107,11 @@ export function OptionChanceControl({
             disabled={chanceDisabled}
             aria-label={label}
             onChange={(event) => applySliderChance(Number(event.target.value))}
-            onPointerUp={() => {
-              const value = parseChance(draft);
-              if (value !== null) void commit(value);
+            onPointerDown={() => {
+              draggingRef.current = true;
             }}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
             onKeyDown={(event) => {
               if (
                 !["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"].includes(event.key)
@@ -852,8 +1120,11 @@ export function OptionChanceControl({
               }
               event.preventDefault();
               const direction = ["ArrowRight", "ArrowUp"].includes(event.key) ? 1 : -1;
-              const step = event.shiftKey ? 1 : 0.1;
-              applySliderChance(sliderValue + direction * step);
+              const step = event.shiftKey ? 10 : 1;
+              // From 33.3 the first step lands on 34 or 33, the next whole percent.
+              const start =
+                direction > 0 ? Math.floor(sliderValue) : Math.ceil(sliderValue);
+              applySliderChance(start + direction * step);
             }}
           />
           <div className="option-chance-scale">
@@ -863,15 +1134,29 @@ export function OptionChanceControl({
             <button
               className="reset-option-chance"
               type="button"
-              disabled={chanceDisabled || isEqualChance}
+              disabled={chanceDisabled || (isEqualChance && !locked)}
               aria-label={t("resetWeightFor", { name: option.label })}
               title={t("resetWeight")}
-              onClick={() => void commit(roundChance(equalChance))}
+              onClick={() => {
+                if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+                timerRef.current = null;
+                touchedRef.current = false;
+                setDraft(formatChance(chance));
+                void resetChance(option.id);
+              }}
             >
               {t("equalChanceShort")}
             </button>
             <span>{t("chanceMaximum", { value: formatChance(maxChance) })}</span>
           </div>
+          {rangeHint && (
+            <p className="form-error option-chance-error" role="alert">
+              {`${t("chanceMinimum", { value: formatChance(MIN_OPTION_CHANCE) })} · ${t(
+                "chanceMaximum",
+                { value: formatChance(maxChance) },
+              )}`}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -894,9 +1179,14 @@ function GuestProposal({
   const { t } = useI18n();
   const [label, setLabel] = useState("");
   const [sent, setSent] = useState(false);
+  const [blankLabel, setBlankLabel] = useState(false);
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!label.trim()) return;
+    // The browser accepts spaces in a required field; tell the guest instead of doing nothing.
+    if (isBlankText(label)) {
+      setBlankLabel(true);
+      return;
+    }
     const result = await submit(label);
     if (result.ok) {
       setLabel("");
@@ -914,14 +1204,23 @@ function GuestProposal({
           {t("newOption")}
           <input
             value={label}
-            onChange={(event) => setLabel(event.target.value)}
+            onChange={(event) => {
+              setLabel(event.target.value);
+              setBlankLabel(false);
+            }}
             maxLength={80}
             placeholder={t("proposalExample")}
             disabled={!connected}
+            aria-invalid={blankLabel || undefined}
             required
           />
         </label>
         <p className="form-hint privacy-input-hint">{t("privacyInputHint")}</p>
+        {blankLabel && (
+          <p className="form-error" role="alert">
+            {t("errorBlankField")}
+          </p>
+        )}
         <button className="primary-button" disabled={!connected}>
           <span>
             {sent ? t("sent") : connected ? t("proposeSlot") : t("reconnecting")}
@@ -984,6 +1283,7 @@ function ProposalList({
                   className="accept-button"
                   disabled={disabled}
                   onClick={() => void review(proposal.id, "accept")}
+                  aria-label={t("acceptIdeaNamed", { idea: proposal.label })}
                 >
                   {t("add")}
                 </button>
@@ -991,7 +1291,8 @@ function ProposalList({
                   className="reject-button"
                   disabled={disabled}
                   onClick={() => void review(proposal.id, "reject")}
-                  aria-label={t("reject")}
+                  aria-label={t("rejectIdeaNamed", { idea: proposal.label })}
+                  title={t("reject")}
                 >
                   ×
                 </button>

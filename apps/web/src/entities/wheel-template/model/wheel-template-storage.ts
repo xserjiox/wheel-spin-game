@@ -1,3 +1,4 @@
+import { isBlankText } from "@/shared/lib/text";
 import {
   WheelTemplateError,
   type WheelTemplate,
@@ -62,10 +63,27 @@ function normalizeStoredTemplate(
 
 function normalizeName(name: string): string {
   const normalized = name.trim().replace(/\s+/g, " ");
-  if (!normalized || normalized.length > 60) {
+  if (isBlankText(normalized) || normalized.length > 60) {
     throw new WheelTemplateError("INVALID_TEMPLATE");
   }
   return normalized;
+}
+
+// Two templates with one name cannot be told apart in the list, whatever the case.
+function assertNameFree(
+  templates: WheelTemplate[],
+  name: string,
+  exceptId?: string,
+): void {
+  const key = name.toLocaleLowerCase();
+  if (
+    templates.some(
+      (template) =>
+        template.id !== exceptId && template.name.toLocaleLowerCase() === key,
+    )
+  ) {
+    throw new WheelTemplateError("TEMPLATE_NAME_TAKEN");
+  }
 }
 
 function normalizeOptions(options: string[]): string[] {
@@ -129,10 +147,12 @@ export function createWheelTemplate(
     throw new WheelTemplateError("TEMPLATE_LIMIT");
   }
 
+  const name = normalizeName(input.name);
+  assertNameFree(templates, name);
   const now = new Date().toISOString();
   const template: WheelTemplate = {
     id: crypto.randomUUID(),
-    name: normalizeName(input.name),
+    name,
     roomTitle: input.roomTitle ? normalizeName(input.roomTitle) : undefined,
     options: normalizeOptions(input.options),
     selectionMode: input.selectionMode ?? "REPEAT",
@@ -150,7 +170,9 @@ export function renameWheelTemplate(
   name: string,
 ): WheelTemplate[] {
   const normalizedName = normalizeName(name);
-  const templates = readWheelTemplates(storage).map((template) =>
+  const stored = readWheelTemplates(storage);
+  assertNameFree(stored, normalizedName, id);
+  const templates = stored.map((template) =>
     template.id === id
       ? {
           ...template,
