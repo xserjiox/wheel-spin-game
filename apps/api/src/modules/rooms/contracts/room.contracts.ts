@@ -52,6 +52,8 @@ export const optionChanceSchema = z.object({
   optionId: z.string().uuid(),
   chance: z.number().min(1).max(99).multipleOf(0.1),
 });
+export const optionChanceResetSchema = z.object({ optionId: z.string().uuid() });
+export const optionChanceUnlockSchema = z.object({ optionId: z.string().uuid() });
 export const selectionModeSchema = z.object({
   selectionMode: z.enum(["REPEAT", "ELIMINATION"]),
 });
@@ -107,6 +109,7 @@ export type PublicRoomState = {
     weight: number;
     position: number;
     excluded: boolean;
+    chanceLocked: boolean;
   }>;
   proposals: Array<{ id: string; label: string; createdAt: string }>;
   myProposals: Array<{ id: string; label: string; createdAt: string }>;

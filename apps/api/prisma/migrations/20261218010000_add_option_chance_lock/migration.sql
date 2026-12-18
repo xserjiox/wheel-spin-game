@@ -1,0 +1,2 @@
+ALTER TABLE "Option"
+ADD COLUMN "chanceLocked" BOOLEAN NOT NULL DEFAULT false;

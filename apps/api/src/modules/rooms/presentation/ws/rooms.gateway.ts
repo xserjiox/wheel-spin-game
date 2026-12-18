@@ -12,7 +12,9 @@ import type { Participant } from "@prisma/client";
 import type { Server, Socket } from "socket.io";
 import { ZodError } from "zod";
 import {
+  optionChanceResetSchema,
   optionChanceSchema,
+  optionChanceUnlockSchema,
   optionRemoveSchema,
   optionRestoreSchema,
   optionSchema,
@@ -196,6 +198,28 @@ export class RoomsGateway
     return this.mutate(client, "option.updateChance", async (participant) => {
       const { optionId, chance } = optionChanceSchema.parse(body);
       await this.rooms.updateOptionChance(participant, optionId, chance);
+    });
+  }
+
+  @SubscribeMessage("option.resetChance")
+  async resetOptionChance(
+    @ConnectedSocket() client: RoomSocket,
+    @MessageBody() body: unknown,
+  ) {
+    return this.mutate(client, "option.resetChance", async (participant) => {
+      const { optionId } = optionChanceResetSchema.parse(body);
+      await this.rooms.resetOptionChance(participant, optionId);
+    });
+  }
+
+  @SubscribeMessage("option.unlockChance")
+  async unlockOptionChance(
+    @ConnectedSocket() client: RoomSocket,
+    @MessageBody() body: unknown,
+  ) {
+    return this.mutate(client, "option.unlockChance", async (participant) => {
+      const { optionId } = optionChanceUnlockSchema.parse(body);
+      await this.rooms.unlockOptionChance(participant, optionId);
     });
   }
 

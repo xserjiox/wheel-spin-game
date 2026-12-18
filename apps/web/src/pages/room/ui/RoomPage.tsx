@@ -11,9 +11,9 @@ import {
 } from "react";
 import {
   type Ack,
+  areChancesEven,
   getOptionChanceMaximum,
   getOptionProbability,
-  getOptionWeight,
   getWheelColorIndexes,
   type HomeNotice,
   MIN_OPTION_CHANCE,
@@ -465,6 +465,10 @@ export function RoomPage({
                 updateChance={(optionId, chance) =>
                   command("option.updateChance", { optionId, chance })
                 }
+                resetChance={(optionId) => command("option.resetChance", { optionId })}
+                unlockChance={(optionId) =>
+                  command("option.unlockChance", { optionId })
+                }
                 equalizeChances={() => command("options.equalize", {})}
                 remove={(optionId) => command("option.remove", { optionId })}
                 restore={(optionId) => command("option.restore", { optionId })}
@@ -569,6 +573,8 @@ function HostOptions({
   setDuration,
   add,
   updateChance,
+  resetChance,
+  unlockChance,
   equalizeChances,
   remove,
   restore,
@@ -584,6 +590,8 @@ function HostOptions({
   setDuration: (duration: string, options?: { immediate?: boolean }) => void;
   add: (label: string) => Promise<unknown>;
   updateChance: (id: string, chance: number) => Promise<unknown>;
+  resetChance: (id: string) => Promise<unknown>;
+  unlockChance: (id: string) => Promise<unknown>;
   equalizeChances: () => Promise<unknown>;
   remove: (id: string) => Promise<unknown>;
   restore: (id: string) => Promise<unknown>;
@@ -601,9 +609,72 @@ function HostOptions({
   const wheelColors = getWheelColorIndexes(availableOptions);
   const colorOf = (option: Option) => wheelColors.get(option.id) ?? option.position % 7;
   // Set-aside slots count too, so a restored slot comes back with an equal share.
-  const chancesAreEqual = state.options.every(
-    (option) => getOptionWeight(option) === getOptionWeight(state.options[0]),
+  // A visible lock alone is worth clearing as well, so the next edit spreads evenly again.
+  const chancesAreEqual =
+    areChancesEven(state.options) &&
+    !availableOptions.some((option) => option.chanceLocked);
+  const chanceOf = (option: Option) =>
+    option.excluded ? 0 : getOptionProbability(option, availableOptions);
+  // One string per state, so the effect below runs only when a shown chance moves.
+  const chanceSignature = state.options
+    .map((option) => `${option.id}:${chanceOf(option).toFixed(1)}`)
+    .join("|");
+  const previousChancesRef = useRef<Map<string, number> | null>(null);
+  // The slot the host just edited is not highlighted: they already look at it.
+  const editedOptionIdRef = useRef<string | null>(null);
+  const [changedChanceIds, setChangedChanceIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
   );
+
+  // Briefly marks the rows whose chance moved because another slot changed, so the
+  // redistribution is visible where it happens.
+  useEffect(() => {
+    const current = new Map(
+      chanceSignature
+        .split("|")
+        .filter(Boolean)
+        .map((entry) => {
+          const [id, value] = entry.split(":");
+          return [id, Number(value)] as const;
+        }),
+    );
+    const previous = previousChancesRef.current;
+    previousChancesRef.current = current;
+    if (!previous) return;
+    // A spin in no-repeat mode, a restore or a new round moves every chance at once;
+    // that is not a redistribution worth pointing at.
+    const roundChanged = [...current].some(
+      ([id, value]) => previous.has(id) && (previous.get(id) === 0) !== (value === 0),
+    );
+    const edited = editedOptionIdRef.current;
+    const changed = new Set(
+      roundChanged
+        ? []
+        : [...current]
+            .filter(([id, value]) => {
+              const before = previous.get(id) ?? 0;
+              return id !== edited && before > 0 && value > 0 && before !== value;
+            })
+            .map(([id]) => id),
+    );
+    setChangedChanceIds(changed);
+    if (changed.size === 0) return;
+    const timer = window.setTimeout(() => setChangedChanceIds(new Set()), 1600);
+    return () => window.clearTimeout(timer);
+  }, [chanceSignature]);
+
+  // The room state of an edit arrives before its reply, so the mark lasts until then.
+  const markEdited = async (id: string, send: () => Promise<unknown>) => {
+    editedOptionIdRef.current = id;
+    try {
+      return await send();
+    } finally {
+      if (editedOptionIdRef.current === id) editedOptionIdRef.current = null;
+    }
+  };
+  const editChance = (id: string, chance: number) =>
+    markEdited(id, () => updateChance(id, chance));
+  const resetOptionChance = (id: string) => markEdited(id, () => resetChance(id));
   const choiceCountLabel =
     state.selectionMode === "ELIMINATION"
       ? t("availableChoices", {
@@ -730,15 +801,15 @@ function HostOptions({
       )}
       <div className="options-list">
         {state.options.map((option) => {
-          const chance = option.excluded
-            ? 0
-            : getOptionProbability(option, availableOptions);
+          const chance = chanceOf(option);
+          const rowClasses = [
+            "option-row",
+            option.excluded ? "excluded" : "",
+            changedChanceIds.has(option.id) ? "chance-changed" : "",
+          ];
 
           return (
-            <div
-              className={`option-row ${option.excluded ? "excluded" : ""}`}
-              key={option.id}
-            >
+            <div className={rowClasses.filter(Boolean).join(" ")} key={option.id}>
               <span className={`option-color color-${colorOf(option)}`} />
               <div className="option-main">
                 <div className="option-heading">
@@ -752,7 +823,9 @@ function HostOptions({
                     availableOptions.length > 0 ? 100 / availableOptions.length : 100
                   }
                   disabled={disabled || !connected || availableOptions.length < 2}
-                  updateChance={updateChance}
+                  updateChance={editChance}
+                  resetChance={resetOptionChance}
+                  unlockChance={unlockChance}
                 />
               </div>
               <div className="option-actions">
@@ -809,6 +882,8 @@ export function OptionChanceControl({
   equalChance,
   disabled,
   updateChance,
+  resetChance,
+  unlockChance,
 }: {
   option: Option;
   chance: number;
@@ -816,6 +891,8 @@ export function OptionChanceControl({
   equalChance: number;
   disabled: boolean;
   updateChance: (id: string, chance: number) => Promise<unknown>;
+  resetChance: (id: string) => Promise<unknown>;
+  unlockChance: (id: string) => Promise<unknown>;
 }) {
   const { localeTag, t } = useI18n();
   const formatChance = (value: number) =>
@@ -828,6 +905,11 @@ export function OptionChanceControl({
   const [rangeHint, setRangeHint] = useState(false);
   const timerRef = useRef<number | null>(null);
   const cancelEditRef = useRef(false);
+  // Set once the host typed or dragged: confirming the same value then locks the slot.
+  const touchedRef = useRef(false);
+  // While the thumb is held, a pause does not send a passing value: only letting go does,
+  // so overshooting on the way does not push locked slots down.
+  const draggingRef = useRef(false);
   const chanceDisabled =
     disabled || option.excluded === true || maxChance <= MIN_OPTION_CHANCE;
 
@@ -858,22 +940,36 @@ export function OptionChanceControl({
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = null;
     setDraft(formatChance(nextChance));
-    if (Math.abs(nextChance - chance) < 0.05) return;
+    const touched = touchedRef.current;
+    touchedRef.current = false;
+    // An unchanged value is sent only to lock a slot the host deliberately confirmed.
+    if (Math.abs(nextChance - chance) < 0.05 && (!touched || option.chanceLocked))
+      return;
     const result = (await updateChance(option.id, nextChance)) as { ok?: boolean };
     if (result.ok === false) setDraft(formatChance(chance));
   };
 
   const scheduleCommit = (nextChance: number) => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => void commit(nextChance), 180);
+    // A long hold still saves, in case the release happens outside the page.
+    const delay = draggingRef.current ? 1500 : 180;
+    timerRef.current = window.setTimeout(() => void commit(nextChance), delay);
   };
 
+  const finishDrag = () => {
+    draggingRef.current = false;
+    const value = parseChance(draft);
+    if (value !== null) void commit(value);
+  };
+
+  // The slider moves in whole percents; tenths are for typing.
   const applySliderChance = (nextChance: number) => {
     const clamped = Math.min(
       maxChance,
-      Math.max(MIN_OPTION_CHANCE, roundChance(nextChance)),
+      Math.max(MIN_OPTION_CHANCE, Math.round(nextChance)),
     );
     setDraft(formatChance(clamped));
+    touchedRef.current = true;
     scheduleCommit(clamped);
   };
 
@@ -888,6 +984,7 @@ export function OptionChanceControl({
     value: formatChance(chance),
   });
   const isEqualChance = Math.abs(chance - equalChance) < 0.05;
+  const locked = option.chanceLocked === true && option.excluded !== true;
 
   const chanceInput = (
     <span className="option-chance-value">
@@ -900,16 +997,19 @@ export function OptionChanceControl({
         onChange={(event) => {
           setDraft(event.target.value);
           setRangeHint(false);
+          touchedRef.current = true;
         }}
         onBlur={() => {
           // Escape blurs the field too; the draft in this render is still the typed one.
           if (cancelEditRef.current) {
             cancelEditRef.current = false;
+            touchedRef.current = false;
             setDraft(formatChance(chance));
             return;
           }
           const nextChance = parseChance(draft);
           if (nextChance === null) {
+            touchedRef.current = false;
             setRangeHint(draft.trim() !== "" && draft !== formatChance(chance));
             setDraft(formatChance(chance));
           } else void commit(nextChance);
@@ -927,41 +1027,65 @@ export function OptionChanceControl({
     </span>
   );
 
+  const lockButton = locked && (
+    <button
+      className="option-chance-lock"
+      type="button"
+      disabled={chanceDisabled}
+      aria-label={t("unlockChanceFor", { name: option.label })}
+      title={t("chanceLockedHint")}
+      onClick={() => void unlockChance(option.id)}
+    >
+      <svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true">
+        <path
+          d="M3 6V4a3 3 0 0 1 6 0v2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        <rect x="1" y="6" width="10" height="7" rx="1" fill="currentColor" />
+      </svg>
+    </button>
+  );
+
   return (
     <div className={`option-chance-editor ${expanded ? "expanded" : ""}`}>
-      {expanded ? (
-        <div className="option-chance-direct-editor">
-          <label className="option-chance-input">
-            <span>{t("chanceShort")}</span>
-            {chanceInput}
-          </label>
+      <div className="option-chance-head">
+        {lockButton}
+        {expanded ? (
+          <div className="option-chance-direct-editor">
+            <label className="option-chance-input">
+              <span>{t("chanceShort")}</span>
+              {chanceInput}
+            </label>
+            <button
+              className="option-chance-collapse"
+              type="button"
+              disabled={chanceDisabled}
+              aria-expanded="true"
+              aria-controls={controlsId}
+              aria-label={t("hideWeightEditorFor", { name: option.label })}
+              onClick={() => setExpanded(false)}
+            >
+              <span className="option-chance-chevron" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
           <button
-            className="option-chance-collapse"
+            className="option-chance-toggle"
             type="button"
             disabled={chanceDisabled}
-            aria-expanded="true"
+            aria-expanded="false"
             aria-controls={controlsId}
-            aria-label={t("hideWeightEditorFor", { name: option.label })}
-            onClick={() => setExpanded(false)}
+            aria-label={t("showWeightEditorFor", { name: option.label })}
+            onClick={() => setExpanded(true)}
           >
+            <span>{t("chanceShort")}</span>
+            <strong>{formatChance(chance)}%</strong>
             <span className="option-chance-chevron" aria-hidden="true" />
           </button>
-        </div>
-      ) : (
-        <button
-          className="option-chance-toggle"
-          type="button"
-          disabled={chanceDisabled}
-          aria-expanded="false"
-          aria-controls={controlsId}
-          aria-label={t("showWeightEditorFor", { name: option.label })}
-          onClick={() => setExpanded(true)}
-        >
-          <span>{t("chanceShort")}</span>
-          <strong>{formatChance(chance)}%</strong>
-          <span className="option-chance-chevron" aria-hidden="true" />
-        </button>
-      )}
+        )}
+      </div>
       {expanded && (
         <div className="option-chance-control" id={controlsId}>
           <input
@@ -969,7 +1093,7 @@ export function OptionChanceControl({
             type="range"
             min={MIN_OPTION_CHANCE}
             max={maxChance}
-            step="0.1"
+            step="1"
             value={sliderValue}
             style={
               {
@@ -979,10 +1103,11 @@ export function OptionChanceControl({
             disabled={chanceDisabled}
             aria-label={label}
             onChange={(event) => applySliderChance(Number(event.target.value))}
-            onPointerUp={() => {
-              const value = parseChance(draft);
-              if (value !== null) void commit(value);
+            onPointerDown={() => {
+              draggingRef.current = true;
             }}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
             onKeyDown={(event) => {
               if (
                 !["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"].includes(event.key)
@@ -991,8 +1116,11 @@ export function OptionChanceControl({
               }
               event.preventDefault();
               const direction = ["ArrowRight", "ArrowUp"].includes(event.key) ? 1 : -1;
-              const step = event.shiftKey ? 1 : 0.1;
-              applySliderChance(sliderValue + direction * step);
+              const step = event.shiftKey ? 10 : 1;
+              // From 33.3 the first step lands on 34 or 33, the next whole percent.
+              const start =
+                direction > 0 ? Math.floor(sliderValue) : Math.ceil(sliderValue);
+              applySliderChance(start + direction * step);
             }}
           />
           <div className="option-chance-scale">
@@ -1002,10 +1130,16 @@ export function OptionChanceControl({
             <button
               className="reset-option-chance"
               type="button"
-              disabled={chanceDisabled || isEqualChance}
+              disabled={chanceDisabled || (isEqualChance && !locked)}
               aria-label={t("resetWeightFor", { name: option.label })}
               title={t("resetWeight")}
-              onClick={() => void commit(roundChance(equalChance))}
+              onClick={() => {
+                if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+                timerRef.current = null;
+                touchedRef.current = false;
+                setDraft(formatChance(chance));
+                void resetChance(option.id);
+              }}
             >
               {t("equalChanceShort")}
             </button>

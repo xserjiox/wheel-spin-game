@@ -46,7 +46,9 @@ import {
 } from "../domain/starting-wheel-experiment";
 import {
   addOptionWithEqualChance,
+  averageChance,
   calculateFinalRotation,
+  equalChanceWeight,
   type WeightedOption,
   normalizeChanceWeights,
   redistributeChanceWeights,
@@ -463,13 +465,16 @@ export class RoomsService {
           roomParticipant.role === ParticipantRole.HOST || roomParticipant.canSpin,
         online: onlineParticipantIds.has(roomParticipant.id),
       })),
-      options: room.options.map(({ id, label, weight, position, excludedAt }) => ({
-        id,
-        label,
-        weight: Number(weight),
-        position,
-        excluded: Boolean(excludedAt),
-      })),
+      options: room.options.map(
+        ({ id, label, weight, position, excludedAt, chanceLocked }) => ({
+          id,
+          label,
+          weight: Number(weight),
+          position,
+          excluded: Boolean(excludedAt),
+          chanceLocked,
+        }),
+      ),
       proposals:
         participant.role === ParticipantRole.HOST
           ? room.proposals.map(({ id, label, createdAt }) => ({
@@ -561,10 +566,15 @@ export class RoomsService {
         select: { selectionMode: true },
       });
       if (room.selectionMode === selectionMode) return;
-      await tx.option.updateMany({
+      const released = await tx.option.updateMany({
         where: { roomId: participant.roomId, excludedAt: { not: null } },
         data: { excludedAt: null },
       });
+      // Like a new round: released slots come back on the same scale as the others,
+      // so the drawn chance matches the one the wheel shows.
+      if (released.count > 0) {
+        await this.normalizeOptionChances(tx, participant.roomId);
+      }
       await tx.room.update({
         where: { id: participant.roomId },
         data: {
@@ -687,10 +697,55 @@ export class RoomsService {
     });
   }
 
+  // A chance the host sets by hand locks the slot, so later edits of other slots take
+  // their share from the slots nobody has set yet.
   async updateOptionChance(
     participant: SessionParticipant,
     optionId: string,
     chance: number,
+  ): Promise<void> {
+    await this.setOptionChance(participant, optionId, () => chance, true);
+  }
+
+  // Puts one slot back to the average share and removes its lock.
+  async resetOptionChance(
+    participant: SessionParticipant,
+    optionId: string,
+  ): Promise<void> {
+    await this.setOptionChance(
+      participant,
+      optionId,
+      (activeCount) => averageChance(activeCount),
+      false,
+    );
+  }
+
+  // Removes the lock only: the slot keeps its chance until another edit moves it.
+  async unlockOptionChance(
+    participant: SessionParticipant,
+    optionId: string,
+  ): Promise<void> {
+    this.assertHost(participant);
+    await this.assertEditable(participant.roomId);
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockRoom(tx, participant.roomId, RoomStatus.LOBBY);
+      const unlocked = await tx.option.updateMany({
+        where: { id: optionId, roomId: participant.roomId },
+        data: { chanceLocked: false },
+      });
+      if (unlocked.count !== 1) throw new NotFoundException("Слот не найден");
+      await tx.room.update({
+        where: { id: participant.roomId },
+        data: { version: { increment: 1 }, ...this.activityData() },
+      });
+    });
+  }
+
+  private async setOptionChance(
+    participant: SessionParticipant,
+    optionId: string,
+    chanceFor: (activeCount: number) => number,
+    lock: boolean,
   ): Promise<void> {
     this.assertHost(participant);
     await this.assertEditable(participant.roomId);
@@ -699,9 +754,10 @@ export class RoomsService {
       const options = await tx.option.findMany({
         where: { roomId: participant.roomId, excludedAt: null },
         orderBy: { position: "asc" },
-        select: { id: true, weight: true },
+        select: { id: true, weight: true, chanceLocked: true },
       });
-      if (!options.some((option) => option.id === optionId)) {
+      const target = options.find((option) => option.id === optionId);
+      if (!target) {
         throw new NotFoundException("Слот не найден");
       }
 
@@ -709,24 +765,42 @@ export class RoomsService {
         id: option.id,
         weight: Number(option.weight),
       }));
-      let distribution: WeightedOption[];
-      try {
-        distribution = redistributeChanceWeights(before, optionId, chance);
-      } catch (error) {
-        if (error instanceof RangeError) {
-          throw new BadRequestException("CHANCE_OUT_OF_RANGE");
-        }
-        throw error;
-      }
-
-      await this.saveOptionWeights(tx, distribution);
-      // The untouched slots keep their proportions, so set-aside slots scale with them.
-      await this.rescaleSetAsideWeights(
-        tx,
-        participant.roomId,
-        before.filter((option) => option.id !== optionId),
-        distribution,
+      const lockedIds = new Set(
+        options
+          .filter((option) => option.chanceLocked && option.id !== optionId)
+          .map((option) => option.id),
       );
+      // A lone slot has nothing to share with: a typed chance is refused as before,
+      // and a reset only removes the lock.
+      if (options.length < 2 && lock) {
+        throw new BadRequestException("CHANCE_OUT_OF_RANGE");
+      }
+      if (options.length >= 2) {
+        let distribution: WeightedOption[];
+        try {
+          distribution = redistributeChanceWeights(
+            before,
+            optionId,
+            chanceFor(options.length),
+            lockedIds,
+          );
+        } catch (error) {
+          if (error instanceof RangeError) {
+            throw new BadRequestException("CHANCE_OUT_OF_RANGE");
+          }
+          throw error;
+        }
+
+        await this.saveOptionWeights(tx, distribution);
+        // Set-aside slots keep their share of the whole wheel, whichever slot was edited.
+        await this.rescaleSetAsideWeights(tx, participant.roomId, before, distribution);
+      }
+      if (Boolean(target.chanceLocked) !== lock) {
+        await tx.option.update({
+          where: { id: optionId },
+          data: { chanceLocked: lock },
+        });
+      }
       await tx.room.update({
         where: { id: participant.roomId },
         data: { version: { increment: 1 }, ...this.activityData() },
@@ -740,9 +814,10 @@ export class RoomsService {
     await this.assertEditable(participant.roomId);
     await this.prisma.$transaction(async (tx) => {
       await this.lockRoom(tx, participant.roomId, RoomStatus.LOBBY);
+      const count = await tx.option.count({ where: { roomId: participant.roomId } });
       await tx.option.updateMany({
         where: { roomId: participant.roomId },
-        data: { weight: 1 },
+        data: { weight: equalChanceWeight(count), chanceLocked: false },
       });
       await tx.room.update({
         where: { id: participant.roomId },
@@ -771,6 +846,8 @@ export class RoomsService {
           data: { position: current.position - 1 },
         });
       }
+      // The remaining chances add up to 100 again, in the same proportions.
+      await this.normalizeOptionChances(tx, participant.roomId);
       await tx.room.update({
         where: { id: participant.roomId },
         data: { version: { increment: 1 }, ...this.activityData() },

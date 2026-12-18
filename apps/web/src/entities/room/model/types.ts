@@ -4,6 +4,8 @@ export type Option = {
   weight?: number;
   position: number;
   excluded?: boolean;
+  // The host set this chance by hand, so edits of other slots leave it alone.
+  chanceLocked?: boolean;
 };
 
 export type ActiveSpin = {

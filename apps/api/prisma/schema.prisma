@@ -74,14 +74,16 @@ model Participant {
 }
 
 model Option {
-  id         String    @id @default(uuid())
-  roomId     String
-  room       Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  label      String
-  weight     Decimal   @default(1.00) @db.Decimal(7, 2)
-  position   Int
-  excludedAt DateTime?
-  createdAt  DateTime  @default(now())
+  id           String    @id @default(uuid())
+  roomId       String
+  room         Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  label        String
+  weight       Decimal   @default(1.00) @db.Decimal(7, 2)
+  // Set when the host typed or dragged this slot's chance; other edits leave it alone.
+  chanceLocked Boolean   @default(false)
+  position     Int
+  excludedAt   DateTime?
+  createdAt    DateTime  @default(now())
 
   @@unique([roomId, position])
   @@index([roomId])

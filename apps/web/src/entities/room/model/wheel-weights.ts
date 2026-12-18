@@ -1,13 +1,24 @@
 import type { Option } from "./types";
 
 export const DEFAULT_OPTION_WEIGHT = 1;
-export const MIN_OPTION_WEIGHT = 1;
+// The smallest weight the server stores and spins with (two decimals, always positive).
+export const MIN_OPTION_WEIGHT = 0.01;
 export const MIN_OPTION_CHANCE = 1;
+// Chances are stored with one decimal, so 33.3 / 33.3 / 33.4 still counts as even.
+// The same tolerance as the server's even-wheel check.
+const EVEN_SPREAD_SHARE = 1.5 / 1000;
 
 export function getOptionWeight(option: Pick<Option, "weight">): number {
   return Number.isFinite(option.weight) && (option.weight ?? 0) >= MIN_OPTION_WEIGHT
     ? option.weight!
     : DEFAULT_OPTION_WEIGHT;
+}
+
+export function areChancesEven(options: Option[]): boolean {
+  if (options.length < 2) return true;
+  const weights = options.map(getOptionWeight);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  return (Math.max(...weights) - Math.min(...weights)) / total <= EVEN_SPREAD_SHARE;
 }
 
 export function getTotalOptionWeight(options: Option[]): number {

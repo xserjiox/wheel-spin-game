@@ -2364,6 +2364,62 @@ input::placeholder {
   display: contents;
 }
 
+/* The lock (when the host set this chance) and the chance button share the chance column. */
+.option-chance-head {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  gap: 4px;
+  align-items: center;
+  justify-self: end;
+}
+
+.option-chance-lock {
+  display: grid;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.option-chance-lock:hover:not(:disabled),
+.option-chance-lock:focus-visible {
+  border-color: var(--ink);
+}
+
+.option-chance-lock:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* A chance that moved because another slot changed flashes once. */
+.option-row.chance-changed .option-chance-toggle,
+.option-row.chance-changed .option-chance-direct-editor {
+  animation: chance-changed 1600ms ease-out;
+}
+
+@keyframes chance-changed {
+  0%,
+  35% {
+    background: var(--acid);
+  }
+  100% {
+    background: var(--panel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option-row.chance-changed .option-chance-toggle,
+  .option-row.chance-changed .option-chance-direct-editor {
+    animation: none;
+    background: var(--acid);
+  }
+}
+
 .option-chance-toggle {
   display: inline-flex;
   grid-column: 2;

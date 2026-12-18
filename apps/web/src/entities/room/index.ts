@@ -22,6 +22,7 @@ export type {
   RoomState,
 } from "./model/types";
 export {
+  areChancesEven,
   getOptionChanceMaximum,
   getOptionProbability,
   getOptionWeight,
