@@ -76,6 +76,37 @@ describe("OptionChanceControl", () => {
 
     expect(updateChance).not.toHaveBeenCalled();
     expect((input as HTMLInputElement).value).toBe("15.5");
+    // The reset is explained with the allowed range.
+    expect(screen.getByRole("alert").textContent).toBe("Min 1% · Max 96%");
+
+    fireEvent.change(input, { target: { value: "30" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("cancels a typed chance with Escape", () => {
+    const updateChance = vi.fn();
+    render(
+      <I18nProvider>
+        <OptionChanceControl
+          option={{ id: "pizza", label: "Pizza", position: 0, weight: 1 }}
+          chance={20}
+          maxChance={96}
+          equalChance={20}
+          disabled={false}
+          updateChance={updateChance}
+        />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Adjust chance for Pizza" }));
+    const input = screen.getByRole("textbox", { name: "Chance for Pizza: 20%" });
+    input.focus();
+    fireEvent.change(input, { target: { value: "45" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(updateChance).not.toHaveBeenCalled();
+    expect((input as HTMLInputElement).value).toBe("20");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("updates and commits the chance with the slider", async () => {

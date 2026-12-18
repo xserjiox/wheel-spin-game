@@ -112,11 +112,13 @@ export function useRoom(code: string, initialState: RoomState) {
     [],
   );
 
+  const clearError = useCallback(() => setError(""), []);
+
   return {
     state,
     connected,
     error: error ? translateError(error, t) : "",
-    clearError: () => setError(""),
+    clearError,
     canceledSpinId,
     exitReason,
     command,

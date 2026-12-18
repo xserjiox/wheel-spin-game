@@ -17,6 +17,7 @@ export function MyProposals({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
+  const [blankDraft, setBlankDraft] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,11 +35,15 @@ export function MyProposals({
   const cancelEdit = () => {
     setEditingId(null);
     setDraft("");
+    setBlankDraft(false);
   };
 
   const submitEdit = async (event: FormEvent, proposalId: string) => {
     event.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim()) {
+      setBlankDraft(true);
+      return;
+    }
     setSaving(true);
     const result = await onUpdate(proposalId, draft);
     setSaving(false);
@@ -74,13 +79,22 @@ export function MyProposals({
               >
                 <input
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
+                  onChange={(event) => {
+                    setDraft(event.target.value);
+                    setBlankDraft(false);
+                  }}
                   maxLength={80}
                   disabled={!connected || saving}
                   aria-label={t("editIdeaNamed", { idea: proposal.label })}
+                  aria-invalid={blankDraft || undefined}
                   autoFocus
                   required
                 />
+                {blankDraft && (
+                  <p className="form-error" role="alert">
+                    {t("errorBlankField")}
+                  </p>
+                )}
                 <div>
                   <button className="my-proposal-save" disabled={!connected || saving}>
                     {saving ? t("saving") : t("saveIdea")}

@@ -28,7 +28,11 @@ import type {
   JoinRoomInput,
   PublicRoomState,
 } from "../contracts/room.contracts";
-import { assignAvailableName, normalizeDisplayName } from "../domain/name-policy";
+import {
+  assignAvailableName,
+  cleanDisplayName,
+  normalizeDisplayName,
+} from "../domain/name-policy";
 import {
   cleanOptionLabel,
   optionLabelKey,
@@ -148,7 +152,8 @@ export class RoomsService {
             expiresAt,
             participants: {
               create: {
-                displayName: input.hostName,
+                // The host's name is cleaned like a guest's, so "Al   ex" shows as "Al ex".
+                displayName: cleanDisplayName(input.hostName),
                 normalizedName: normalizeDisplayName(input.hostName),
                 role: ParticipantRole.HOST,
                 sessionHash: session.hash,
@@ -773,6 +778,8 @@ export class RoomsService {
       if (pending >= MAX_PENDING_PROPOSALS) {
         throw new BadRequestException("У вас уже 10 предложений на рассмотрении");
       }
+      // The host could never accept a copy of a slot, so the guest learns about it right away.
+      await this.assertNewOptionLabel(tx, participant.roomId, label);
       await tx.proposal.create({
         data: { roomId: participant.roomId, participantId: participant.id, label },
       });
@@ -791,6 +798,7 @@ export class RoomsService {
     await this.assertAcceptingProposals(participant.roomId);
     await this.prisma.$transaction(async (tx) => {
       await this.lockRoom(tx, participant.roomId);
+      await this.assertNewOptionLabel(tx, participant.roomId, label);
       const result = await tx.proposal.updateMany({
         where: {
           id: proposalId,

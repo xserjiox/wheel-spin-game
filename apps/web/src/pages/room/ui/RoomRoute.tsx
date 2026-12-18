@@ -11,11 +11,13 @@ import {
 import { removeSavedRoom } from "@/entities/saved-room";
 import { ApiRequestError } from "@/shared/api/http";
 import { trackAnalyticsEvent } from "@/shared/lib/analytics";
+import { homePathForLocale, useI18n } from "@/shared/lib/i18n";
 import { roomPath } from "@/shared/lib/router";
 import { LoadingScreen } from "@/shared/ui/loading-screen";
 import { UnavailableScreen } from "@/shared/ui/unavailable-screen";
 import { JoinRoomPage } from "./JoinRoomPage";
 import { RoomPage } from "./RoomPage";
+import { roomDocumentTitle } from "./room-document-title";
 
 type RoomView =
   | { kind: "loading" }
@@ -48,6 +50,7 @@ export function RoomRoute() {
   const { code = "" } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const { locale, t } = useI18n();
   const navigationState = location.state as RoomNavigationState | null;
   const initialRoomState = navigationState?.initialRoomState;
   const joinEntryType =
@@ -56,6 +59,7 @@ export function RoomRoute() {
       ? "qr_code"
       : "shared_link");
   const showInvite = navigationState?.showInvite === true;
+  const customizeWheel = navigationState?.customizeWheel !== false;
   const [view, setView] = useState<RoomView>(() =>
     initialRoomState?.code === code
       ? { kind: "room", state: initialRoomState }
@@ -131,7 +135,9 @@ export function RoomRoute() {
     });
   }, [canonicalCode, code, location.search, navigate, navigationState, view]);
 
-  const goHome = () => navigate("/");
+  // The localized home keeps the language: "/" is the English home, and going back to it
+  // would switch the interface to English.
+  const goHome = () => navigate(homePathForLocale(locale));
   // Clearing the flag keeps a page reload from opening the invitation again.
   const clearInviteFlag = useCallback(() => {
     navigate(`${location.pathname}${location.search}`, {
@@ -139,6 +145,16 @@ export function RoomRoute() {
       state: { ...navigationState, showInvite: false } satisfies RoomNavigationState,
     });
   }, [location.pathname, location.search, navigate, navigationState]);
+
+  // The room itself titles the tab once joined; before that the join page uses the room title.
+  useEffect(() => {
+    if (view.kind !== "join" && view.kind !== "missing") return;
+    document.title =
+      view.kind === "join" ? roomDocumentTitle(view.meta.title) : t("metaTitle");
+    return () => {
+      document.title = t("metaTitle");
+    };
+  }, [t, view]);
 
   if (view.kind === "loading") return <LoadingScreen />;
   if (canonicalCode && canonicalCode !== code) return <LoadingScreen />;
@@ -178,6 +194,7 @@ export function RoomRoute() {
       code={code}
       initialState={view.state}
       showInvite={showInvite}
+      customizeWheel={customizeWheel}
       onInviteClosed={clearInviteFlag}
       onExit={goHome}
     />

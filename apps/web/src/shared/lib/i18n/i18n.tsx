@@ -395,7 +395,7 @@ const en = {
   haveInvite: "HAVE AN INVITE?",
   enterRoomCode: "Enter room code",
   code: "Code",
-  codeExample: "For example, Ab7xK2pQ",
+  codeExample: "For example, K7MX4QPA",
   continue: "Continue",
   inviteHint: "Or simply open the link from a friend.",
   openingRoom: "Opening room…",
@@ -718,7 +718,7 @@ const ru: Dictionary = {
   haveInvite: "ЕСТЬ ПРИГЛАШЕНИЕ?",
   enterRoomCode: "Введите код комнаты",
   code: "Код",
-  codeExample: "Например, Ab7xK2pQ",
+  codeExample: "Например, K7MX4QPA",
   continue: "Продолжить",
   inviteHint: "Или просто откройте ссылку от друга.",
   openingRoom: "Открываем комнату…",
@@ -847,7 +847,7 @@ const ru: Dictionary = {
   optionExample: "Например, Пицца",
   newSlot: "Новый слот",
   addSlot: "Добавить слот",
-  removeNamed: "Удалить {name}",
+  removeNamed: "Удалить «{name}»",
   probability: "Шанс каждого: {value}%",
   weightShort: "Вес",
   weightFor: "Вес слота «{name}»",
@@ -1041,7 +1041,7 @@ const uk: Dictionary = {
   haveInvite: "МАЄТЕ ЗАПРОШЕННЯ?",
   enterRoomCode: "Введіть код кімнати",
   code: "Код",
-  codeExample: "Наприклад, Ab7xK2pQ",
+  codeExample: "Наприклад, K7MX4QPA",
   continue: "Продовжити",
   inviteHint: "Або просто відкрийте посилання від друга.",
   openingRoom: "Відкриваємо кімнату…",
@@ -1168,7 +1168,7 @@ const uk: Dictionary = {
   optionExample: "Наприклад, Піца",
   newSlot: "Новий слот",
   addSlot: "Додати слот",
-  removeNamed: "Видалити {name}",
+  removeNamed: "Видалити «{name}»",
   probability: "Шанс кожного: {value}%",
   weightShort: "Вага",
   weightFor: "Вага слота «{name}»",
@@ -1363,7 +1363,7 @@ const de: Dictionary = {
   haveInvite: "EINLADUNG ERHALTEN?",
   enterRoomCode: "Raumcode eingeben",
   code: "Code",
-  codeExample: "Zum Beispiel, Ab7xK2pQ",
+  codeExample: "Zum Beispiel, K7MX4QPA",
   continue: "Weiter",
   inviteHint: "Oder öffne einfach den Link eines Freundes.",
   openingRoom: "Raum wird geöffnet…",
@@ -1679,7 +1679,7 @@ const zh: Dictionary = {
   haveInvite: "收到邀请？",
   enterRoomCode: "输入房间代码",
   code: "代码",
-  codeExample: "例如：Ab7xK2pQ",
+  codeExample: "例如：K7MX4QPA",
   continue: "继续",
   inviteHint: "也可以直接打开好友发来的链接。",
   openingRoom: "正在打开房间…",
@@ -1800,7 +1800,7 @@ const zh: Dictionary = {
   optionExample: "例如：披萨",
   newSlot: "新选项",
   addSlot: "添加选项",
-  removeNamed: "删除{name}",
+  removeNamed: "删除“{name}”",
   probability: "每项概率：{value}%",
   weightShort: "权重",
   weightFor: "{name}的权重",
@@ -2026,8 +2026,10 @@ export function I18nProvider({
   useEffect(() => {
     document.documentElement.lang = locale === "zh" ? "zh-Hans" : locale;
     const isLegalPage = ["/privacy", "/cookies"].includes(window.location.pathname);
+    // Room pages name the tab after the room, so a language switch must not replace it.
+    const isRoomPage = window.location.pathname.startsWith("/r/");
     if (!isLegalPage) {
-      document.title = t("metaTitle");
+      if (!isRoomPage) document.title = t("metaTitle");
       setMetaContent('meta[name="description"]', t("metaDescription"));
       setMetaContent('meta[property="og:title"]', t("metaTitle"));
       setMetaContent('meta[property="og:description"]', t("metaDescription"));

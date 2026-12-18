@@ -1,12 +1,19 @@
 import { z } from "zod";
 import { MAX_OPTIONS } from "../../../shared/config/room.config";
+import { MAX_DISPLAY_NAME_LENGTH } from "../domain/name-policy";
 
 const cleanText = (max: number) => z.string().trim().min(1).max(max);
+// A password of spaces looks empty to the host but still locks the room, so it is refused.
+// An empty password means no password.
+const roomPassword = z
+  .string()
+  .max(72)
+  .refine((password) => password === "" || password.trim() !== "");
 
 export const createRoomSchema = z.object({
-  hostName: cleanText(32),
+  hostName: cleanText(MAX_DISPLAY_NAME_LENGTH),
   title: cleanText(60).default("Кому повезёт?"),
-  password: z.string().max(72).optional().default(""),
+  password: roomPassword.optional().default(""),
   options: z.array(cleanText(80)).min(2).max(100).optional(),
   // Both candidate starting wheels for the A/B test, sent only when no template was picked.
   // The server chooses one, so the client cannot steer which group a room lands in.
@@ -20,14 +27,15 @@ export const createRoomSchema = z.object({
 });
 
 export const joinRoomSchema = z.object({
-  name: cleanText(32),
+  name: cleanText(MAX_DISPLAY_NAME_LENGTH),
+  // Rooms created before spaces-only passwords were refused may still have one.
   password: z.string().max(72).optional().default(""),
 });
 
 export const roomCodeSchema = z.string().trim().min(6).max(16);
 
 export const titleSchema = z.object({ title: cleanText(60) });
-export const passwordSchema = z.object({ password: z.string().max(72) });
+export const passwordSchema = z.object({ password: roomPassword });
 export const optionSchema = z.object({ label: cleanText(80) });
 export const optionsReplaceSchema = z.object({
   labels: z.array(cleanText(80)).min(2).max(MAX_OPTIONS),

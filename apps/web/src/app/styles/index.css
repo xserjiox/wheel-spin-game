@@ -301,6 +301,8 @@ input:disabled {
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.18em;
+  /* Labels come from translations in mixed case; one case keeps them alike. */
+  text-transform: uppercase;
 }
 
 .landing-shell,
@@ -855,7 +857,7 @@ input:disabled {
 }
 
 .template-library-actions,
-.template-library-card form {
+.template-library-rename {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -864,7 +866,7 @@ input:disabled {
 }
 
 .template-library-actions button,
-.template-library-card form button {
+.template-library-rename button {
   padding: 0;
   background: transparent;
   border: 0;
@@ -880,7 +882,7 @@ input:disabled {
   color: #a24131;
 }
 
-.template-library-card form input {
+.template-library-rename input {
   min-height: 38px;
   flex: 1 1 180px;
 }
@@ -1408,6 +1410,8 @@ input::placeholder {
 
 .identity-pill {
   display: flex;
+  /* A 32-character name would otherwise push the room summary onto two lines. */
+  max-width: 220px;
   align-items: center;
   gap: 7px;
   padding: 8px 11px;
@@ -1463,9 +1467,10 @@ input::placeholder {
   stroke-width: 2;
 }
 
+/* Above page widgets and the cookie button (20–28) but below dialogs (30+), whose backdrop covers it. */
 .toast {
   position: fixed;
-  z-index: 40;
+  z-index: 29;
   top: 94px;
   left: 50%;
   display: flex;
@@ -1837,6 +1842,9 @@ input::placeholder {
 }
 
 .spin-center:disabled {
+  /* Opaque over the wheel, but muted so a wheel that cannot spin yet does not look ready. */
+  background: #7d8077;
+  color: rgba(255, 255, 255, 0.78);
   cursor: not-allowed;
   opacity: 1;
 }
@@ -2218,6 +2226,7 @@ input::placeholder {
 }
 
 .options-list {
+  container-type: inline-size;
   display: grid;
   gap: 7px;
   max-height: 310px;
@@ -2254,9 +2263,9 @@ input::placeholder {
   text-decoration-thickness: 1px;
 }
 
-.option-row.excluded .option-chance-toggle,
-.option-row.excluded .option-chance-control {
-  opacity: 0.65;
+/* A slot set aside has no chance this round; dropping the 0% control frees room for its name. */
+.option-row.excluded .option-chance-editor {
+  display: none;
 }
 
 .restore-option {
@@ -2324,7 +2333,8 @@ input::placeholder {
 
 .option-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 136px;
+  /* The chance column takes only what its control needs, leaving the rest to the name. */
+  grid-template-columns: minmax(0, 1fr) auto;
   min-width: 0;
   column-gap: 10px;
   row-gap: 7px;
@@ -2343,7 +2353,7 @@ input::placeholder {
   display: inline-flex;
   grid-column: 2;
   grid-row: 1;
-  width: 136px;
+  width: 120px;
   height: 28px;
   min-height: 28px;
   gap: 5px;
@@ -2504,6 +2514,32 @@ input::placeholder {
 
 .option-chance-input > span:first-child {
   padding: 0 7px;
+}
+
+/* In a narrow list the "Chance" word goes, so slot names keep room for whole words.
+   The controls still carry it in their accessible names, and the hint above explains it. */
+@container (max-width: 380px) {
+  .option-chance-toggle {
+    width: auto;
+    min-width: 72px;
+  }
+
+  .option-chance-direct-editor {
+    width: 96px;
+  }
+
+  .option-chance-toggle > span:first-child,
+  .option-chance-input > span:first-child {
+    display: none;
+  }
+
+  .option-chance-input {
+    grid-template-columns: 1fr;
+  }
+
+  .option-chance-value {
+    width: 100%;
+  }
 }
 
 .option-chance-value {
@@ -3203,6 +3239,11 @@ input::placeholder {
   color: var(--muted);
   font-size: 10px;
   line-height: 1.5;
+}
+
+/* Settings sections are not grids, so the copy needs its own gap below the heading. */
+.settings-section .panel-copy {
+  margin-top: 6px;
 }
 
 .settings-section + .settings-section {

@@ -142,7 +142,7 @@ export const ms = {
   haveInvite: "ADA JEMPUTAN?",
   enterRoomCode: "Masukkan kod bilik",
   code: "Kod",
-  codeExample: "Contohnya, Ab7xK2pQ",
+  codeExample: "Contohnya, K7MX4QPA",
   continue: "Teruskan",
   inviteHint: "Atau buka sahaja pautan daripada rakan.",
   openingRoom: "Membuka bilik…",

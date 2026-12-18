@@ -28,6 +28,9 @@ describe("proposals during a spin", () => {
         count: vi.fn().mockResolvedValue(0),
         create: proposalCreate,
       },
+      option: {
+        findMany: vi.fn().mockResolvedValue([{ label: "Sushi" }]),
+      },
       room: { update: roomUpdate },
     };
     const prisma = {

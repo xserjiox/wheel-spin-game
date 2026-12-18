@@ -52,6 +52,7 @@ import { ShareRoomButton } from "@/features/share-room";
 import { useI18n } from "@/shared/lib/i18n";
 import { Brand } from "@/shared/ui/brand";
 import { EditableRoomTitle } from "./EditableRoomTitle";
+import { roomDocumentTitle } from "./room-document-title";
 import { RoomSettings } from "./RoomSettings";
 
 type Tab = "options" | "proposals" | "participants" | "history" | "settings";
@@ -70,12 +71,14 @@ export function RoomPage({
   code,
   initialState,
   showInvite = false,
+  customizeWheel = true,
   onInviteClosed,
   onExit,
 }: {
   code: string;
   initialState: RoomState;
   showInvite?: boolean;
+  customizeWheel?: boolean;
   onInviteClosed?: () => void;
   onExit: () => void;
 }) {
@@ -123,6 +126,19 @@ export function RoomPage({
     const timer = setTimeout(() => setNotice(""), 2_500);
     return () => clearTimeout(timer);
   }, [notice]);
+  // An error stays a little longer than a notice, but does not cover the room for good.
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(clearError, 6_000);
+    return () => clearTimeout(timer);
+  }, [clearError, error]);
+  // The tab shows the room's own title, the same one the server puts in a shared link.
+  useEffect(() => {
+    document.title = roomDocumentTitle(state.title);
+    return () => {
+      document.title = t("metaTitle");
+    };
+  }, [state.title, t]);
 
   const statusText = useMemo(() => {
     if (!connected) return t("reconnecting");
@@ -131,10 +147,13 @@ export function RoomPage({
       if (!isHost) return t("waitingHost");
       return roundFinished ? t("errorNeedAvailableOptions") : t("addTwo");
     }
-    return state.canSpin ? t("ready") : t("waitingHost");
+    if (!state.canSpin) return t("waitingHost");
+    // The spin button is off until the custom time is valid, so the status says why.
+    return durationIsValid ? t("ready") : t("durationRange");
   }, [
     availableOptions.length,
     connected,
+    durationIsValid,
     isHost,
     isSpinning,
     roundFinished,
@@ -204,7 +223,7 @@ export function RoomPage({
 
   // Only the dialog that opens right after creation starts with tailoring the wheel.
   const customizeStep: InviteCustomizeStep | undefined =
-    inviteVariant === "created"
+    inviteVariant === "created" && customizeWheel
       ? ({ next, titleId }) => (
           <CustomizeWheelStep
             titleId={titleId}
@@ -515,6 +534,7 @@ function HostOptions({
 }) {
   const { t } = useI18n();
   const [label, setLabel] = useState("");
+  const [blankLabel, setBlankLabel] = useState(false);
   const availableOptions = state.options.filter((option) => !option.excluded);
   const excludedCount = state.options.length - availableOptions.length;
   // The same colours as the wheel; a slot set aside keeps the colour of its place.
@@ -533,7 +553,11 @@ function HostOptions({
       : t("slotCount", { count: state.options.length });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!label.trim()) return;
+    // Spaces alone are not a slot; say so instead of ignoring the click.
+    if (!label.trim()) {
+      setBlankLabel(label.length > 0);
+      return;
+    }
     const result = await add(label);
     if ((result as { ok?: boolean }).ok) setLabel("");
   };
@@ -610,16 +634,25 @@ function HostOptions({
       <form className="add-form" onSubmit={submit}>
         <input
           value={label}
-          onChange={(event) => setLabel(event.target.value)}
+          onChange={(event) => {
+            setLabel(event.target.value);
+            setBlankLabel(false);
+          }}
           maxLength={80}
           placeholder={t("optionExample")}
           disabled={disabled}
           aria-label={t("newSlot")}
+          aria-invalid={blankLabel || undefined}
         />
         <button className="add-button" disabled={disabled} aria-label={t("addSlot")}>
           +
         </button>
       </form>
+      {blankLabel && (
+        <p className="form-error" role="alert">
+          {t("errorBlankField")}
+        </p>
+      )}
       <p className="weight-chance-hint">
         <span aria-hidden="true">i</span>
         {t("weightChanceHint")}
@@ -731,7 +764,10 @@ export function OptionChanceControl({
   const controlsId = useId();
   const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState(() => formatChance(chance));
+  // Shown after a typed chance outside the range was put back, so the reset is explained.
+  const [rangeHint, setRangeHint] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const cancelEditRef = useRef(false);
   const chanceDisabled =
     disabled || option.excluded === true || maxChance <= MIN_OPTION_CHANCE;
 
@@ -802,16 +838,28 @@ export function OptionChanceControl({
         value={draft}
         disabled={chanceDisabled}
         aria-label={label}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setRangeHint(false);
+        }}
         onBlur={() => {
+          // Escape blurs the field too; the draft in this render is still the typed one.
+          if (cancelEditRef.current) {
+            cancelEditRef.current = false;
+            setDraft(formatChance(chance));
+            return;
+          }
           const nextChance = parseChance(draft);
-          if (nextChance === null) setDraft(formatChance(chance));
-          else void commit(nextChance);
+          if (nextChance === null) {
+            setRangeHint(draft.trim() !== "" && draft !== formatChance(chance));
+            setDraft(formatChance(chance));
+          } else void commit(nextChance);
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
           if (event.key === "Escape") {
-            setDraft(formatChance(chance));
+            cancelEditRef.current = true;
+            setRangeHint(false);
             event.currentTarget.blur();
           }
         }}
@@ -904,6 +952,14 @@ export function OptionChanceControl({
             </button>
             <span>{t("chanceMaximum", { value: formatChance(maxChance) })}</span>
           </div>
+          {rangeHint && (
+            <p className="form-error option-chance-error" role="alert">
+              {`${t("chanceMinimum", { value: formatChance(MIN_OPTION_CHANCE) })} · ${t(
+                "chanceMaximum",
+                { value: formatChance(maxChance) },
+              )}`}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -926,9 +982,14 @@ function GuestProposal({
   const { t } = useI18n();
   const [label, setLabel] = useState("");
   const [sent, setSent] = useState(false);
+  const [blankLabel, setBlankLabel] = useState(false);
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!label.trim()) return;
+    // The browser accepts spaces in a required field; tell the guest instead of doing nothing.
+    if (!label.trim()) {
+      setBlankLabel(true);
+      return;
+    }
     const result = await submit(label);
     if (result.ok) {
       setLabel("");
@@ -946,14 +1007,23 @@ function GuestProposal({
           {t("newOption")}
           <input
             value={label}
-            onChange={(event) => setLabel(event.target.value)}
+            onChange={(event) => {
+              setLabel(event.target.value);
+              setBlankLabel(false);
+            }}
             maxLength={80}
             placeholder={t("proposalExample")}
             disabled={!connected}
+            aria-invalid={blankLabel || undefined}
             required
           />
         </label>
         <p className="form-hint privacy-input-hint">{t("privacyInputHint")}</p>
+        {blankLabel && (
+          <p className="form-error" role="alert">
+            {t("errorBlankField")}
+          </p>
+        )}
         <button className="primary-button" disabled={!connected}>
           <span>
             {sent ? t("sent") : connected ? t("proposeSlot") : t("reconnecting")}

@@ -15,7 +15,6 @@ import { getWheelColorIndexes } from "../model/wheel-colors";
 import {
   getOptionIndexAtAngle,
   getOptionProbability,
-  getOptionWeight,
   getWheelSegments,
 } from "../model/wheel-weights";
 
@@ -93,6 +92,9 @@ export function Wheel({
   onResultClose?: () => void;
 }) {
   const { localeTag, t } = useI18n();
+  // One decimal, like the host's chance controls, so every view shows the same number.
+  const formatChance = (value: number) =>
+    value.toLocaleString(localeTag, { maximumFractionDigits: 1 });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -215,10 +217,7 @@ export function Wheel({
 
     setOptionTooltip({
       label: hoveredOption.label,
-      probability: `${getOptionProbability(
-        hoveredOption,
-        visibleOptions,
-      ).toLocaleString(localeTag, { maximumFractionDigits: 2 })}%`,
+      probability: `${formatChance(getOptionProbability(hoveredOption, visibleOptions))}%`,
       left: Math.max(
         tooltipHalfWidth,
         Math.min(bounds.width - tooltipHalfWidth, localX),
@@ -535,13 +534,9 @@ export function Wheel({
         <div className="wheel-public-weights" aria-label={t("slotProbabilities")}>
           {visibleOptions.map((option) => (
             <span key={option.id}>
-              {`${option.label} · ${t("weightShort")} ${getOptionWeight(
-                option,
-              ).toLocaleString(localeTag, {
-                maximumFractionDigits: 2,
-              })} · ${getOptionProbability(option, visibleOptions).toLocaleString(
-                localeTag,
-                { maximumFractionDigits: 2 },
+              {/* Only the chance: the stored weight is an internal number whose scale changes. */}
+              {`${option.label} · ${formatChance(
+                getOptionProbability(option, visibleOptions),
               )}%`}
             </span>
           ))}

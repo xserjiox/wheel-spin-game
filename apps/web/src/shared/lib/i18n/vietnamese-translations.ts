@@ -139,7 +139,7 @@ export const vi = {
   haveInvite: "BẠN CÓ LỜI MỜI?",
   enterRoomCode: "Nhập mã phòng",
   code: "Mã",
-  codeExample: "Ví dụ: Ab7xK2pQ",
+  codeExample: "Ví dụ: K7MX4QPA",
   continue: "Tiếp tục",
   inviteHint: "Hoặc chỉ cần mở liên kết từ một người bạn.",
   openingRoom: "Đang mở phòng…",

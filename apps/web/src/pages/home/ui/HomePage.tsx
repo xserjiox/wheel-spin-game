@@ -20,7 +20,7 @@ import {
   translateError,
   useI18n,
 } from "@/shared/lib/i18n";
-import { roomPath } from "@/shared/lib/router";
+import { roomCodeFromInput, roomPath } from "@/shared/lib/router";
 import { Brand } from "@/shared/ui/brand";
 
 type CreateInput = {
@@ -97,7 +97,8 @@ export function HomePage() {
   const submitCreate = async (event: FormEvent) => {
     event.preventDefault();
     // The browser accepts spaces in a required field, but the server trims them away.
-    if (!hostName.trim() || !title.trim()) {
+    // A password of spaces would lock the room with something nobody sees as a password.
+    if (!hostName.trim() || !title.trim() || (passwordEnabled && !password.trim())) {
       setError(t("errorBlankField"));
       return;
     }
@@ -130,6 +131,9 @@ export function HomePage() {
         state: {
           initialRoomState: result.state,
           showInvite: true,
+          // A chosen scenario or template already fills the wheel, so only a default one
+          // starts by asking the host for their own options.
+          customizeWheel: !templateOptions,
         } satisfies RoomNavigationState,
       });
     } catch (submitError) {
@@ -321,7 +325,7 @@ export function HomePage() {
               className="entry-form join-short"
               onSubmit={(event) => {
                 event.preventDefault();
-                const cleanCode = code.trim();
+                const cleanCode = roomCodeFromInput(code);
                 if (cleanCode) {
                   navigate(roomPath(cleanCode), {
                     state: {
@@ -341,7 +345,8 @@ export function HomePage() {
                   className="room-code-input"
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
-                  maxLength={16}
+                  // Long enough for a pasted invite link, which is reduced to its code.
+                  maxLength={300}
                   placeholder={t("codeExample")}
                   autoCapitalize="none"
                   required

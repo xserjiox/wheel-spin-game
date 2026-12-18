@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   getWheelPresetCategoryLabel,
   getWheelPresets,
@@ -79,11 +79,20 @@ export function WheelTemplatePicker({
     trackAnalyticsEvent("template_select");
   };
 
-  const submitRename = (event: FormEvent, template: WheelTemplate) => {
-    event.preventDefault();
+  const submitRename = (template: WheelTemplate) => {
     if (!name.trim()) return;
     rename(template.id, name);
     setRenamingId(null);
+  };
+
+  // The quick tab offers only the default wheel, so opening it drops a scenario or template
+  // chosen on another tab; otherwise the room would silently start from that choice.
+  const openQuickSetup = () => {
+    setView("quick");
+    if (!selected) return;
+    setSelected(null);
+    setRenamingId(null);
+    onTemplateChange(null, { refresh: true });
   };
 
   const deleteTemplate = (template: WheelTemplate) => {
@@ -105,7 +114,7 @@ export function WheelTemplatePicker({
       </div>
 
       <div className="wheel-setup-tabs" role="tablist" aria-label={t("wheelSetup")}>
-        <SetupTab active={view === "quick"} onClick={() => setView("quick")}>
+        <SetupTab active={view === "quick"} onClick={openQuickSetup}>
           {t("quickSetup")}
         </SetupTab>
         <SetupTab active={view === "scenarios"} onClick={() => setView("scenarios")}>
@@ -186,20 +195,39 @@ export function WheelTemplatePicker({
                   key={template.id}
                 >
                   {renamingId === template.id ? (
-                    <form onSubmit={(event) => submitRename(event, template)}>
+                    // Not a <form>: the picker sits inside the create-room form, and a nested
+                    // form makes the browser submit the page instead of renaming.
+                    <div
+                      className="template-library-rename"
+                      role="group"
+                      aria-label={t("templateName")}
+                    >
                       <input
                         value={name}
                         maxLength={60}
                         aria-label={t("templateName")}
                         onChange={(event) => setName(event.target.value)}
+                        onKeyDown={(event) => {
+                          // Enter would otherwise create the room.
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            if (!event.nativeEvent.isComposing) submitRename(template);
+                          }
+                          if (event.key === "Escape") {
+                            event.preventDefault();
+                            setRenamingId(null);
+                          }
+                        }}
                         autoFocus
                         required
                       />
-                      <button>{t("saveName")}</button>
+                      <button type="button" onClick={() => submitRename(template)}>
+                        {t("saveName")}
+                      </button>
                       <button type="button" onClick={() => setRenamingId(null)}>
                         {t("cancel")}
                       </button>
-                    </form>
+                    </div>
                   ) : (
                     <>
                       <button

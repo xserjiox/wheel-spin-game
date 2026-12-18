@@ -22,6 +22,7 @@ export function RoomSettings({
   const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [saved, setSaved] = useState(false);
+  const [blankPassword, setBlankPassword] = useState(false);
   const [dataAction, setDataAction] = useState<"export" | "delete" | null>(null);
   const [dataError, setDataError] = useState("");
   const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
@@ -30,6 +31,11 @@ export function RoomSettings({
     event.preventDefault();
     // An empty password removes protection on the server, which only the remove button may do.
     if (!password) return;
+    // Spaces alone would lock the room with a password nobody sees as one.
+    if (!password.trim()) {
+      setBlankPassword(true);
+      return;
+    }
     const result = await update(password);
     if ((result as { ok?: boolean }).ok) {
       setPassword("");
@@ -100,7 +106,11 @@ export function RoomSettings({
                 <input
                   type="password"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setBlankPassword(false);
+                  }}
+                  aria-invalid={blankPassword || undefined}
                   maxLength={72}
                   placeholder={
                     hasPassword ? t("enterNewPassword") : t("createPassword")
@@ -108,6 +118,11 @@ export function RoomSettings({
                   disabled={disabled}
                 />
               </label>
+              {blankPassword && (
+                <p className="form-error" role="alert">
+                  {t("errorBlankField")}
+                </p>
+              )}
               <button
                 className="primary-button"
                 disabled={disabled || (!password && !saved)}

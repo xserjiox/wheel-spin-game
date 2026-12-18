@@ -40,6 +40,7 @@ describe("own proposals", () => {
         },
       ]),
       proposal: { updateMany },
+      option: { findMany: vi.fn().mockResolvedValue([{ label: "Pizza" }]) },
       room: { update: roomUpdate },
     };
     const prisma = {
@@ -66,6 +67,60 @@ describe("own proposals", () => {
       data: { label: "Edited idea" },
     });
     expect(roomUpdate).toHaveBeenCalledOnce();
+  });
+
+  function createGuestProposalService(existingLabels: string[]) {
+    const proposalCreate = vi.fn().mockResolvedValue({});
+    const proposalUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValue([
+        {
+          status: RoomStatus.LOBBY,
+          expiresAt: new Date("2099-01-01T00:00:00.000Z"),
+        },
+      ]),
+      proposal: {
+        count: vi.fn().mockResolvedValue(0),
+        create: proposalCreate,
+        updateMany: proposalUpdateMany,
+      },
+      option: {
+        findMany: vi.fn().mockResolvedValue(existingLabels.map((label) => ({ label }))),
+      },
+      room: { update: vi.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      room: {
+        findUnique: vi.fn().mockResolvedValue({
+          status: RoomStatus.LOBBY,
+          expiresAt: new Date("2099-01-01T00:00:00.000Z"),
+        }),
+      },
+      $transaction: vi.fn(async (operation) => operation(tx)),
+    } as unknown as PrismaService;
+    return {
+      service: new RoomsService(prisma, new SessionService()),
+      proposalCreate,
+      proposalUpdateMany,
+    };
+  }
+
+  it("refuses an idea that is already on the wheel when a guest suggests it", async () => {
+    const { service, proposalCreate } = createGuestProposalService(["Pizza", "Sushi"]);
+
+    await expect(service.createProposal(guest, "  pizza ")).rejects.toThrow(
+      "OPTION_ALREADY_EXISTS",
+    );
+    expect(proposalCreate).not.toHaveBeenCalled();
+  });
+
+  it("refuses to edit an idea into a copy of a slot", async () => {
+    const { service, proposalUpdateMany } = createGuestProposalService(["Pizza"]);
+
+    await expect(
+      service.updateOwnProposal(guest, "proposal-id", "PIZZA"),
+    ).rejects.toThrow("OPTION_ALREADY_EXISTS");
+    expect(proposalUpdateMany).not.toHaveBeenCalled();
   });
 
   it("does not delete another guest's or an already handled proposal", async () => {

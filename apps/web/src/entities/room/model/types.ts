@@ -88,4 +88,6 @@ export type RoomNavigationState = {
   initialRoomState?: RoomState;
   joinEntryType?: "shared_link" | "manual_code";
   showInvite?: boolean;
+  // False when the room starts from a scenario or template, which needs no tailoring step.
+  customizeWheel?: boolean;
 };
