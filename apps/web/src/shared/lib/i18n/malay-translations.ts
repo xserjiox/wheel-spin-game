@@ -290,6 +290,9 @@ export const ms = {
   chanceLockedHint:
     "Peluang ditetapkan secara manual: perubahan pada petak lain tidak mengubahnya. Klik untuk membuka kunci.",
   spinSound: "Bunyi putaran",
+  snow: "Salji",
+  turnSnowOff: "Matikan salji",
+  turnSnowOn: "Hidupkan salji",
   slotProbabilities: "Peluang petak",
   addTwo: "Tambah sekurang-kurangnya dua pilihan",
   spinDuration: "Tempoh putaran",

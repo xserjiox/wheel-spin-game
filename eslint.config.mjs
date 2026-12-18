@@ -12,6 +12,8 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/coverage/**",
       "apps/api/prisma/migrations/**",
+      // Temporary documents and prototypes, ignored by git and Prettier as well.
+      "temp-docs/**",
     ],
   },
   eslint.configs.recommended,

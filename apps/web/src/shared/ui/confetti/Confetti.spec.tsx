@@ -35,6 +35,48 @@ describe("Confetti", () => {
     expect(requestFrame).not.toHaveBeenCalled();
   });
 
+  it("draws ribbons, stars and snowflakes in the holiday variant", () => {
+    mockReducedMotion(false);
+    const context = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      save: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      fillRect: vi.fn(),
+      strokeRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      restore: vi.fn(),
+      globalAlpha: 1,
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      lineCap: "butt",
+    } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+    let step = 0;
+    vi.spyOn(Math, "random").mockImplementation(() => (step++ * 0.37) % 1);
+    let frames = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames += 1;
+      if (frames === 1) callback(16);
+      return frames;
+    });
+
+    render(<Confetti particleCount={40} variant="holiday" />);
+
+    expect(context.fillRect).toHaveBeenCalled();
+    // White ribbons get an outline, stars and snowflakes are drawn as lines.
+    expect(context.strokeRect).toHaveBeenCalled();
+    expect(context.lineTo).toHaveBeenCalled();
+    expect(context.stroke).toHaveBeenCalled();
+  });
+
   it("starts and cleans up its animation frame", () => {
     mockReducedMotion(false);
     const context = {

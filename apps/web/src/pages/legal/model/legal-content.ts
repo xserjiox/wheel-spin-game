@@ -59,7 +59,7 @@ const documents = {
           items: [
             "Room data you provide: display name, room title, wheel options, suggestions, optional password, permissions, timestamps, and shared spin results. Passwords are stored only as one-way Argon2 hashes.",
             "Session and security data: a random room-session token (only its hash is stored in the database), temporary in-memory IP records used to limit failed joins, and operational HTTP logs that the hosting provider may create.",
-            "On-device data: language, saved room shortcuts, wheel templates, the spin sound setting, whether the feedback survey was shown and which coming-soon features you tapped, and your analytics-consent record.",
+            "On-device data: language, saved room shortcuts, wheel templates, the spin sound and holiday snow settings, whether the feedback survey was shown and which coming-soon features you tapped, and your analytics-consent record.",
             "Google Fonts receives the IP address and ordinary HTTP metadata when your browser requests the interface fonts.",
           ],
         },
@@ -95,7 +95,7 @@ const documents = {
           items: [
             "Rooms and related database records expire after seven days without activity and are removed by an hourly cleanup; a host may delete a room sooner. Room-session cookies expire after seven days. Before an expired room is removed, it is added to anonymous daily totals: the creation day, whether a password was set, the number of participants, whether the wheel was spun, the starting-wheel test group (A, B, or none), and whether the starting options were ever changed. These totals contain no codes, names, or wheel content.",
             "Failed-join records remain only in server memory. Hosting logs and backups follow the configured production-provider retention periods.",
-            "Saved room shortcuts, language, and templates remain on the device until removed. The spin sound setting and the record of the feedback survey and coming-soon features you tapped remain until changed or until site data is cleared, including with the Clear data on this device button on the My rooms tab. The consent record expires after 180 days, after which we ask again.",
+            "Saved room shortcuts, language, and templates remain on the device until removed. The spin sound and holiday snow settings and the record of the feedback survey and coming-soon features you tapped remain until changed or until site data is cleared, including with the Clear data on this device button on the My rooms tab. The consent record expires after 180 days, after which we ask again.",
             "Analytics cookies are configured for no more than 180 days and do not have their expiry extended on later visits. Revoking consent asks the browser to delete GatherWheel's _ga cookies.",
             "GA4 user- and event-level data is intended to be retained for two months. Google may retain aggregated reports or data it must keep for security or legal reasons for longer under its terms.",
           ],
@@ -143,6 +143,7 @@ const documents = {
             "gatherwheel-templates — wheel templates saved on this device; localStorage; until removed.",
             "gatherwheel-feedback — whether the “What's missing?” survey was already shown and which “Coming soon” features you tapped, so you are not asked twice; localStorage; until cleared.",
             "gatherwheel-spin-sound - whether the spin sound is on or off, saved when you use the Spin sound switch in a room; localStorage; remains until changed or cleared.",
+            "gatherwheel-holiday-snow - whether the holiday snow is on or off, saved when you use the snow button or switch during the holiday season; localStorage; remains until changed or cleared.",
             "gatherwheel-consent-v1 — analytics choice, decision time, and expiry; strictly necessary localStorage; 180 days.",
           ],
         },
@@ -188,7 +189,7 @@ const documents = {
           items: [
             "Данные комнаты: отображаемое имя, название, варианты колеса, предложения, необязательный пароль, права, временные метки и общие результаты. Пароль хранится только как односторонний Argon2-хеш.",
             "Сессия и безопасность: случайный токен комнаты (в базе — только хеш), временные записи IP в памяти для ограничения неудачных входов и возможные технические HTTP-логи хостинга.",
-            "На устройстве: язык, сохранённые ссылки на комнаты, шаблоны колеса, настройка звука вращения, отметка о показе опроса и нажатых анонсах будущих функций, а также запись о согласии на аналитику.",
+            "На устройстве: язык, сохранённые ссылки на комнаты, шаблоны колеса, настройки звука вращения и праздничного снега, отметка о показе опроса и нажатых анонсах будущих функций, а также запись о согласии на аналитику.",
             "Google Fonts получает IP-адрес и обычные HTTP-метаданные при запросе шрифтов интерфейса.",
           ],
         },
@@ -224,7 +225,7 @@ const documents = {
           items: [
             "Комнаты и связанные записи удаляются после семи дней без активности ежечасной очисткой; организатор может удалить раньше. Cookie сессии действует семь дней. Перед удалением истекшая комната добавляется в анонимные суточные итоги: день создания, был ли пароль, число участников, было ли вращение, группа теста стартового колеса (A, B или none) и менялись ли стартовые варианты. В итогах нет кодов, имён и содержимого колеса.",
             "Записи неудачных входов существуют только в памяти. Срок логов и резервных копий определяется production-настройками хостинга.",
-            "Язык, ссылки и шаблоны остаются на устройстве до удаления. Настройка звука вращения и отметка о показе опроса и нажатых анонсах хранятся до изменения или очистки данных сайта, в том числе кнопкой очистки данных на вкладке Мои комнаты. Согласие хранится 180 дней, затем запрашивается снова.",
+            "Язык, ссылки и шаблоны остаются на устройстве до удаления. Настройки звука вращения и праздничного снега, отметка о показе опроса и нажатых анонсах хранятся до изменения или очистки данных сайта, в том числе кнопкой очистки данных на вкладке Мои комнаты. Согласие хранится 180 дней, затем запрашивается снова.",
             "Аналитические cookies ограничены 180 днями без продления при повторных визитах. При отзыве браузеру даётся команда удалить cookies _ga GatherWheel.",
             "Пользовательские данные и данные событий GA4 предполагается хранить два месяца. Агрегированные отчёты и данные, необходимые Google по закону или для безопасности, могут храниться дольше.",
           ],
@@ -272,6 +273,7 @@ const documents = {
             "gatherwheel-templates — сохранённые на устройстве шаблоны; localStorage; до удаления.",
             "gatherwheel-feedback — показан ли уже опрос «Чего не хватает?» и какие функции из «Скоро» вы отметили, чтобы не спрашивать дважды; localStorage; до очистки.",
             "gatherwheel-spin-sound - включён ли звук вращения, сохраняется при переключении в комнате; localStorage; до изменения или очистки.",
+            "gatherwheel-holiday-snow - включён ли праздничный снег, сохраняется при нажатии кнопки или переключателя снега в праздничный период; localStorage; до изменения или очистки.",
             "gatherwheel-consent-v1 — выбор аналитики, время и срок; необходимый localStorage; 180 дней.",
           ],
         },
@@ -317,7 +319,7 @@ const documents = {
           items: [
             "Дані кімнати: відображуване ім’я, назва, варіанти, пропозиції, необов’язковий пароль, права, час і спільні результати. Пароль зберігається лише як Argon2-хеш.",
             "Сесія й безпека: випадковий токен (у базі лише хеш), тимчасові IP-записи в пам’яті проти невдалих входів і можливі HTTP-логи хостингу.",
-            "На пристрої: мова, збережені кімнати, шаблони, налаштування звуку обертання, позначка про показ опитування й натиснуті анонси майбутніх функцій та запис згоди. Google Fonts отримує IP й звичайні HTTP-метадані при запиті шрифтів.",
+            "На пристрої: мова, збережені кімнати, шаблони, налаштування звуку обертання та святкового снігу, позначка про показ опитування й натиснуті анонси майбутніх функцій та запис згоди. Google Fonts отримує IP й звичайні HTTP-метадані при запиті шрифтів.",
           ],
         },
         {
@@ -349,7 +351,7 @@ const documents = {
           title: "6. Зберігання",
           items: [
             "Кімнати видаляються після семи днів без активності; cookie сесії — сім днів. Перед видаленням кімната, строк якої минув, додається до анонімних добових підсумків: день створення, чи був пароль, кількість учасників, чи крутили колесо, група тесту стартового колеса (A, B або none) і чи змінювали стартові варіанти. Підсумки не містять кодів, імен і вмісту колеса. Логи та backups залежать від production-хостингу.",
-            "Локальні налаштування — до видалення; згода — 180 днів. Налаштування звуку обертання й позначка про опитування та анонси зберігаються до зміни або очищення даних сайту, зокрема кнопкою очищення даних на вкладці Мої кімнати. _ga cookies — до 180 днів без поновлення; при відкликанні їх видалення запитується.",
+            "Локальні налаштування — до видалення; згода — 180 днів. Налаштування звуку обертання та святкового снігу й позначка про опитування та анонси зберігаються до зміни або очищення даних сайту, зокрема кнопкою очищення даних на вкладці Мої кімнати. _ga cookies — до 180 днів без поновлення; при відкликанні їх видалення запитується.",
             "Дані користувачів і подій GA4 передбачено зберігати два місяці; агреговані звіти або законні/безпекові записи Google можуть існувати довше.",
           ],
         },
@@ -393,6 +395,7 @@ const documents = {
             "gatherwheel-templates — шаблони до видалення. gatherwheel-consent-v1 — вибір, час і строк; необхідний; 180 днів.",
             "gatherwheel-feedback — чи вже показано опитування «Чого бракує?» і які функції з «Скоро» ви позначили, щоб не питати двічі; localStorage; до очищення.",
             "gatherwheel-spin-sound - чи увімкнено звук обертання, зберігається при перемиканні в кімнаті; localStorage; до зміни або очищення.",
+            "gatherwheel-holiday-snow - чи увімкнено святковий сніг, зберігається при натисканні кнопки або перемикача снігу у святковий період; localStorage; до зміни або очищення.",
           ],
         },
         {
@@ -435,7 +438,7 @@ const documents = {
           items: [
             "Raumdaten: Anzeigename, Titel, Optionen, Vorschläge, optionales Passwort, Rechte, Zeitpunkte und Ergebnisse. Passwörter werden nur als Argon2-Hash gespeichert.",
             "Sitzung/Sicherheit: zufälliges Token (in der Datenbank nur der Hash), temporäre IP-Einträge gegen Fehlversuche und mögliche Hosting-HTTP-Logs.",
-            "Auf dem Gerät: Sprache, gespeicherte Räume, Vorlagen, Drehrad-Sound an oder aus, ob die Feedback-Umfrage schon angezeigt wurde und welche Demnächst-Funktionen angetippt wurden, sowie Einwilligung. Google Fonts erhält beim Schriftabruf IP-Adresse und übliche HTTP-Metadaten.",
+            "Auf dem Gerät: Sprache, gespeicherte Räume, Vorlagen, Drehrad-Sound an oder aus, festlicher Schnee an oder aus, ob die Feedback-Umfrage schon angezeigt wurde und welche Demnächst-Funktionen angetippt wurden, sowie Einwilligung. Google Fonts erhält beim Schriftabruf IP-Adresse und übliche HTTP-Metadaten.",
           ],
         },
         {
@@ -467,7 +470,7 @@ const documents = {
           title: "6. Speicherdauer",
           items: [
             "Räume werden nach sieben inaktiven Tagen gelöscht; Sitzungscookies gelten sieben Tage. Vor dem Löschen wird ein abgelaufener Raum in anonyme Tagessummen übernommen: Erstellungstag, ob ein Passwort gesetzt war, Teilnehmerzahl, ob gedreht wurde, die Testgruppe des Startrads (A, B oder none) und ob die Startoptionen geändert wurden. Diese Summen enthalten keine Codes, Namen oder Radinhalte. Logs/Backups richten sich nach dem Produktionshosting.",
-            "Lokale Daten bleiben bis zur Löschung; Einwilligung 180 Tage. Drehrad-Sound-Einstellung und der Vermerk zu Umfrage und angetippten Demnächst-Funktionen bleiben bis zur Änderung oder Löschung der Websitedaten, auch über die Schaltfläche zum Löschen der Gerätedaten im Tab Meine Räume. _ga-Cookies höchstens 180 Tage ohne Verlängerung und werden beim Widerruf zu löschen versucht.",
+            "Lokale Daten bleiben bis zur Löschung; Einwilligung 180 Tage. Drehrad-Sound- und Schnee-Einstellung und der Vermerk zu Umfrage und angetippten Demnächst-Funktionen bleiben bis zur Änderung oder Löschung der Websitedaten, auch über die Schaltfläche zum Löschen der Gerätedaten im Tab Meine Räume. _ga-Cookies höchstens 180 Tage ohne Verlängerung und werden beim Widerruf zu löschen versucht.",
             "GA4-Nutzer- und Ereignisdaten sollen zwei Monate gespeichert werden; aggregierte Berichte sowie gesetzlich/sicherheitsbedingt nötige Google-Daten können länger bestehen.",
           ],
         },
@@ -511,6 +514,7 @@ const documents = {
             "gatherwheel-templates — Vorlagen bis Löschung. gatherwheel-consent-v1 — Wahl, Zeitpunkt, Ablauf; notwendig; 180 Tage.",
             "gatherwheel-feedback — ob die Umfrage „Was fehlt?“ schon angezeigt wurde und welche „Demnächst“-Funktionen du angetippt hast, damit wir nicht doppelt fragen; localStorage; bis zur Löschung.",
             "gatherwheel-spin-sound - ob der Drehrad-Sound an oder aus ist, gespeichert beim Umschalten im Raum; localStorage; bis zur Änderung oder Löschung.",
+            "gatherwheel-holiday-snow - ob der festliche Schnee an oder aus ist, gespeichert beim Umschalten mit der Schnee-Taste oder dem Schnee-Schalter in der Festtagszeit; localStorage; bis zur Änderung oder Löschung.",
           ],
         },
         {
@@ -553,7 +557,7 @@ const documents = {
           items: [
             "房间数据：显示名、标题、转盘选项、建议、可选密码、权限、时间和共享结果。密码仅保存为单向 Argon2 哈希。",
             "会话与安全：随机房间令牌（数据库仅存哈希）、用于限制失败登录的临时内存 IP 记录，以及托管方可能生成的 HTTP 日志。",
-            "设备数据：语言、已保存房间、模板、转盘声音开关、反馈问卷是否已显示、你点过的即将推出功能和分析同意记录。浏览器请求界面字体时，Google Fonts 会收到 IP 和常规 HTTP 元数据。",
+            "设备数据：语言、已保存房间、模板、转盘声音开关、节日雪花开关、反馈问卷是否已显示、你点过的即将推出功能和分析同意记录。浏览器请求界面字体时，Google Fonts 会收到 IP 和常规 HTTP 元数据。",
           ],
         },
         {
@@ -585,7 +589,7 @@ const documents = {
           title: "6. 保留期限",
           items: [
             "房间闲置七天后删除；会话 cookie 七天。过期房间删除前会计入匿名每日汇总：创建日期、是否设置密码、参与人数、是否转动过转盘、初始转盘测试分组（A、B 或 none）以及初始选项是否被修改过。汇总不含房间代码、姓名或转盘内容。日志和备份期限取决于生产托管设置。",
-            "本地设置保留至删除；同意记录 180 天。转盘声音开关以及问卷和即将推出功能的点击记录保留至更改或清除网站数据，包括在我的房间页中清除此设备上的数据。_ga cookies 最长 180 天且回访不延长；撤回时会尝试删除。",
+            "本地设置保留至删除；同意记录 180 天。转盘声音开关、节日雪花开关以及问卷和即将推出功能的点击记录保留至更改或清除网站数据，包括在我的房间页中清除此设备上的数据。_ga cookies 最长 180 天且回访不延长；撤回时会尝试删除。",
             "GA4 用户和事件级数据计划保留两个月；汇总报告或 Google 因法律/安全需保留的数据可能更久。",
           ],
         },
@@ -625,6 +629,7 @@ const documents = {
             "gatherwheel-templates——模板，至删除。gatherwheel-consent-v1——选择、时间与到期；必要；180 天。",
             "gatherwheel-feedback——是否已显示“还缺什么？”问卷，以及你点过哪些“即将推出”功能，以免重复询问；localStorage；至清除。",
             "gatherwheel-spin-sound - 转盘声音开或关，在房间中切换开关时保存；localStorage；至更改/清除。",
+            "gatherwheel-holiday-snow - 节日雪花开或关，在节日期间切换雪花按钮或开关时保存；localStorage；至更改/清除。",
           ],
         },
         {

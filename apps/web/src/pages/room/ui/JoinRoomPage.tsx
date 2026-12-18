@@ -1,9 +1,11 @@
 import { type FormEvent, useState } from "react";
 import type { RoomMeta } from "@/entities/room";
 import { LanguageSwitcher } from "@/features/change-language";
+import { SnowToggleButton } from "@/features/toggle-snow";
 import { translateError, useI18n } from "@/shared/lib/i18n";
 import { isBlankText } from "@/shared/lib/text";
 import { Brand } from "@/shared/ui/brand";
+import { HolidayGarland } from "@/shared/ui/holiday";
 
 export function JoinRoomPage({
   meta,
@@ -49,8 +51,10 @@ export function JoinRoomPage({
           <span className="room-code-pill">
             {t("room")} {meta.code}
           </span>
+          <SnowToggleButton />
           <LanguageSwitcher />
         </div>
+        <HolidayGarland />
       </header>
       <section className="join-stage">
         <div className="join-decoration" aria-hidden="true">

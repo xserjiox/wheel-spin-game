@@ -17,9 +17,11 @@ import {
 import { LanguageSwitcher } from "@/features/change-language";
 import { FEEDBACK_STORAGE_KEY } from "@/features/feature-interest";
 import { SavedRoomList } from "@/features/manage-saved-rooms";
+import { SnowToggleButton } from "@/features/toggle-snow";
 import { WheelTemplatePicker } from "@/features/manage-wheel-templates";
 import { ApiRequestError } from "@/shared/api/http";
 import { trackAnalyticsEvent } from "@/shared/lib/analytics";
+import { HOLIDAY_SNOW_STORAGE_KEY } from "@/shared/lib/holiday";
 import {
   homePathForLocale,
   LOCALE_STORAGE_KEY,
@@ -31,6 +33,7 @@ import {
 import { roomCodeFromInput, roomPath } from "@/shared/lib/router";
 import { isBlankText } from "@/shared/lib/text";
 import { Brand } from "@/shared/ui/brand";
+import { HolidayGarland } from "@/shared/ui/holiday";
 
 type CreateInput = {
   hostName: string;
@@ -221,6 +224,7 @@ export function HomePage() {
     clearWheelTemplates(window.localStorage);
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);
     window.localStorage.removeItem(SPIN_SOUND_STORAGE_KEY);
+    window.localStorage.removeItem(HOLIDAY_SNOW_STORAGE_KEY);
     window.localStorage.removeItem(FEEDBACK_STORAGE_KEY);
     window.location.assign("/");
   };
@@ -231,8 +235,10 @@ export function HomePage() {
         <Brand />
         <div className="topbar-tools">
           <p className="tagline">{t("tagline")}</p>
+          <SnowToggleButton />
           <LanguageSwitcher />
         </div>
+        <HolidayGarland />
       </header>
 
       {homeNotice && (

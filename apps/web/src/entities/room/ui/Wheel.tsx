@@ -7,9 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { useHoliday } from "@/shared/lib/holiday";
 import { useI18n } from "@/shared/lib/i18n";
 import { useModalLayer } from "@/shared/lib/modal-layer";
 import { Confetti } from "@/shared/ui/confetti";
+import { SantaHat } from "@/shared/ui/holiday";
 import type { ActiveSpin, Option } from "../model/types";
 import { getWheelColorIndexes } from "../model/wheel-colors";
 import {
@@ -77,6 +79,7 @@ export function Wheel({
   onSpin,
   resultFooter,
   onResultClose,
+  controls,
 }: {
   options: Option[];
   activeSpin: ActiveSpin | null;
@@ -90,8 +93,11 @@ export function Wheel({
   resultFooter?: ReactNode;
   // Fires only when a person closes the result, not when a new spin replaces it.
   onResultClose?: () => void;
+  // More switches shown next to "Spin sound", such as the holiday snow.
+  controls?: ReactNode;
 }) {
   const { localeTag, t } = useI18n();
+  const { active: festive } = useHoliday();
   // One decimal, like the host's chance controls, so every view shows the same number.
   const formatChance = (value: number) =>
     value.toLocaleString(localeTag, { maximumFractionDigits: 1 });
@@ -483,8 +489,9 @@ export function Wheel({
 
   return (
     <>
-      <div className="wheel-stage" ref={stageRef}>
+      <div className={`wheel-stage ${festive ? "is-festive" : ""}`} ref={stageRef}>
         <div className="pointer" aria-hidden="true" />
+        {festive && <SantaHat spinning={Boolean(activeSpin)} />}
         <div
           ref={wrapRef}
           className="wheel-wrap"
@@ -539,17 +546,20 @@ export function Wheel({
           </button>
         )}
       </div>
-      <label className="wheel-sound-toggle">
-        <input
-          type="checkbox"
-          checked={soundEnabled}
-          onChange={(event) => handleSoundChange(event.target.checked)}
-        />
-        <span className="sound-toggle-track" aria-hidden="true">
-          <span />
-        </span>
-        <span>{t("spinSound")}</span>
-      </label>
+      <div className="wheel-toggles">
+        <label className="wheel-sound-toggle">
+          <input
+            type="checkbox"
+            checked={soundEnabled}
+            onChange={(event) => handleSoundChange(event.target.checked)}
+          />
+          <span className="sound-toggle-track" aria-hidden="true">
+            <span />
+          </span>
+          <span>{t("spinSound")}</span>
+        </label>
+        {controls}
+      </div>
       {!isHost && visibleOptions.length > 0 && (
         <div className="wheel-public-weights" aria-label={t("slotProbabilities")}>
           {visibleOptions.map((option) => (
@@ -576,7 +586,7 @@ export function Wheel({
             tabIndex={-1}
             onClick={closeResult}
           />
-          <Confetti />
+          <Confetti variant={festive ? "holiday" : "classic"} />
           <div className="result-card">
             <button
               ref={closeButtonRef}

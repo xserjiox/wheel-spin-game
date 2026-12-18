@@ -286,6 +286,9 @@ export const vi = {
   chanceLockedHint:
     "Xác suất đặt thủ công: thay đổi ở các ô khác không làm đổi nó. Nhấn để bỏ khóa.",
   spinSound: "Âm thanh quay",
+  snow: "Tuyết",
+  turnSnowOff: "Tắt tuyết",
+  turnSnowOn: "Bật tuyết",
   slotProbabilities: "Xác suất của các ô",
   addTwo: "Thêm ít nhất hai lựa chọn",
   spinDuration: "Thời gian quay",

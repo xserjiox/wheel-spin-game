@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HolidayProvider } from "@/shared/lib/holiday";
 import { I18nProvider } from "@/shared/lib/i18n";
 import type { ActiveSpin, Option } from "../model/types";
 import { Wheel } from "./Wheel";
@@ -112,6 +113,55 @@ describe("Wheel", () => {
     const canvas = container.querySelector("canvas");
     expect(canvas?.width).toBe(347);
     expect(canvas?.height).toBe(347);
+  });
+
+  it("wears a Santa hat in the holiday season and shows extra switches", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 24, 18));
+
+    const { container } = render(
+      <I18nProvider>
+        <HolidayProvider>
+          <Wheel
+            options={options}
+            activeSpin={null}
+            canSpin
+            isHost
+            connected
+            onSpin={() => {}}
+            controls={<span>Extra switch</span>}
+          />
+        </HolidayProvider>
+      </I18nProvider>,
+    );
+
+    expect(container.querySelector(".wheel-stage.is-festive .santa-hat")).toBeTruthy();
+    expect(container.querySelector(".wheel-toggles")?.textContent).toContain(
+      "Extra switch",
+    );
+  });
+
+  it("has no hat outside the holiday season", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 5, 1, 12));
+
+    const { container } = render(
+      <I18nProvider>
+        <HolidayProvider>
+          <Wheel
+            options={options}
+            activeSpin={null}
+            canSpin
+            isHost
+            connected
+            onSpin={() => {}}
+          />
+        </HolidayProvider>
+      </I18nProvider>,
+    );
+
+    expect(container.querySelector(".santa-hat")).toBeNull();
+    expect(container.querySelector(".wheel-stage.is-festive")).toBeNull();
   });
 
   it("keeps mobile labels clear of the center control", () => {

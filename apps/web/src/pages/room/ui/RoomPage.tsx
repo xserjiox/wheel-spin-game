@@ -50,9 +50,11 @@ import { MyProposals } from "@/features/manage-proposals";
 import { SaveRoomPrompt } from "@/features/manage-saved-rooms";
 import { SaveWheelTemplate } from "@/features/manage-wheel-templates";
 import { ShareRoomButton } from "@/features/share-room";
+import { SnowSwitch } from "@/features/toggle-snow";
 import { useI18n } from "@/shared/lib/i18n";
 import { isBlankText } from "@/shared/lib/text";
 import { Brand } from "@/shared/ui/brand";
+import { HolidayGarland } from "@/shared/ui/holiday";
 import { EditableRoomTitle } from "./EditableRoomTitle";
 import { roomDocumentTitle } from "./room-document-title";
 import { RoomSettings } from "./RoomSettings";
@@ -325,6 +327,7 @@ export function RoomPage({
           </span>
           <ShareRoomButton onOpen={() => setInviteVariant("share")} />
         </div>
+        <HolidayGarland />
       </header>
 
       {(notice || error) && (
@@ -395,6 +398,7 @@ export function RoomPage({
               ) : undefined
             }
             onResultClose={offerSurvey}
+            controls={<SnowSwitch />}
           />
 
           {state.selectionMode === "ELIMINATION" && (
