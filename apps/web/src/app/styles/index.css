@@ -857,7 +857,8 @@ input:disabled {
 }
 
 .template-library-actions,
-.template-library-rename {
+.template-library-rename,
+.template-library-confirm {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -865,8 +866,21 @@ input:disabled {
   padding: 3px 7px 5px;
 }
 
+.template-library-rename .form-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.template-library-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .template-library-actions button,
-.template-library-rename button {
+.template-library-rename button,
+.template-library-confirm button {
   padding: 0;
   background: transparent;
   border: 0;
@@ -878,7 +892,8 @@ input:disabled {
   text-underline-offset: 2px;
 }
 
-.template-library-actions button:last-child {
+.template-library-actions button:last-child,
+.template-library-confirm button:first-of-type {
   color: #a24131;
 }
 
@@ -3679,13 +3694,13 @@ input::placeholder {
   margin-top: 14px;
 }
 
+/* Under the wheel rather than a fixed corner card, so it never covers the spin controls. */
 .feature-survey {
-  position: fixed;
-  z-index: 25;
-  right: 20px;
-  bottom: 20px;
-  width: min(340px, calc(100vw - 32px));
+  position: relative;
+  width: min(100%, 420px);
+  margin: 22px auto 0;
   padding: 20px 20px 14px;
+  text-align: left;
   background: var(--panel);
   border: 2px solid var(--ink);
   box-shadow: 6px 6px 0 var(--purple);
@@ -3734,13 +3749,6 @@ input::placeholder {
   color: var(--ink);
   font-size: 14px;
   font-weight: 800;
-}
-
-@media (max-width: 600px) {
-  .feature-survey {
-    right: 16px;
-    bottom: 16px;
-  }
 }
 
 .kick-symbol,
@@ -4053,6 +4061,9 @@ input::placeholder {
   font-size: clamp(30px, 5vw, 54px);
   letter-spacing: -0.05em;
   line-height: 1.06;
+  /* Long words such as "конфиденциальности" otherwise push a phone page sideways. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
 .legal-heading > p:not(.eyebrow) {
@@ -4594,8 +4605,11 @@ input::placeholder {
 
   .room-topbar {
     grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
     column-gap: 6px;
     row-gap: 8px;
+    /* Two rows of 44px fill the bar, so without padding the buttons touch the screen edge. */
+    padding: 12px 0;
   }
 
   .room-topbar > .brand {
@@ -4637,6 +4651,8 @@ input::placeholder {
   .room-actions .share-button {
     grid-column: 3;
     grid-row: 1;
+    /* Only the icon shows here, so the button keeps its own width, not the column's. */
+    justify-self: end;
   }
 
   .identity-pill {
@@ -4806,6 +4822,11 @@ input::placeholder {
     margin: 32px auto 55px;
     padding: 27px 20px;
     box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  /* Sized so the longest title words ("конфиденциальности", "Datenschutzerklärung") fit whole. */
+  .legal-heading h1 {
+    font-size: clamp(20px, 5.4vw, 30px);
   }
 
   .legal-heading > p:not(.eyebrow),

@@ -17,6 +17,7 @@ import {
   getOptionProbability,
   getWheelSegments,
 } from "../model/wheel-weights";
+import { SPIN_SOUND_STORAGE_KEY } from "../model/spin-sound";
 
 const COLORS = [
   "#ff7957",
@@ -27,7 +28,6 @@ const COLORS = [
   "#ef8eae",
   "#d7ff44",
 ];
-const SOUND_STORAGE_KEY = "gatherwheel-spin-sound";
 
 type OptionTooltip = {
   label: string;
@@ -132,7 +132,7 @@ export function Wheel({
   const [optionTooltip, setOptionTooltip] = useState<OptionTooltip | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(() => {
     try {
-      return window.localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
+      return window.localStorage.getItem(SPIN_SOUND_STORAGE_KEY) !== "off";
     } catch {
       return true;
     }
@@ -235,10 +235,26 @@ export function Wheel({
     return audioContext.current;
   }, [soundEnabled]);
 
+  // Browsers start sound only after the person has interacted with the page. Guests never
+  // press the wheel, and the host may start it from the panel, so the first tap or key
+  // anywhere prepares the sound that the switch already shows as on.
+  useEffect(() => {
+    if (!soundEnabled) return;
+    const prepareSound = () => {
+      ensureAudioContext();
+    };
+    window.addEventListener("pointerdown", prepareSound, { capture: true });
+    window.addEventListener("keydown", prepareSound, { capture: true });
+    return () => {
+      window.removeEventListener("pointerdown", prepareSound, { capture: true });
+      window.removeEventListener("keydown", prepareSound, { capture: true });
+    };
+  }, [ensureAudioContext, soundEnabled]);
+
   const handleSoundChange = (enabled: boolean) => {
     setSoundEnabled(enabled);
     try {
-      window.localStorage.setItem(SOUND_STORAGE_KEY, enabled ? "on" : "off");
+      window.localStorage.setItem(SPIN_SOUND_STORAGE_KEY, enabled ? "on" : "off");
     } catch {
       // Sound still works for this session when storage is unavailable.
     }
@@ -350,8 +366,12 @@ export function Wheel({
   }, [activeSpinId, clearSpinSchedule]);
 
   useEffect(() => {
-    if (!activeSpin || !soundEnabled || !audioContext.current) return;
-    const context = audioContext.current;
+    if (!activeSpin || !soundEnabled) return;
+    // A page that was already used (joined, clicked) may start sound without a new tap.
+    const context =
+      audioContext.current ??
+      (navigator.userActivation?.hasBeenActive ? ensureAudioContext() : null);
+    if (!context) return;
     const startAt = new Date(activeSpin.startedAt).getTime();
     const endAt = startAt + activeSpin.durationMs;
     let previousOptionIndex = -1;
@@ -377,7 +397,7 @@ export function Wheel({
       if (soundFrame.current !== null) cancelAnimationFrame(soundFrame.current);
       soundFrame.current = null;
     };
-  }, [activeSpin, rotation, soundEnabled]);
+  }, [activeSpin, ensureAudioContext, rotation, soundEnabled]);
 
   useEffect(() => {
     if (!canceledSpinId || handledSpin.current !== canceledSpinId) return;

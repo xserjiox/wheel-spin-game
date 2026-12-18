@@ -36,7 +36,7 @@ export type WheelSetupSelection = {
 };
 
 export type WheelTemplateErrorCode =
-  "INVALID_TEMPLATE" | "TEMPLATE_LIMIT" | "STORAGE_UNAVAILABLE";
+  "INVALID_TEMPLATE" | "TEMPLATE_LIMIT" | "TEMPLATE_NAME_TAKEN" | "STORAGE_UNAVAILABLE";
 
 export class WheelTemplateError extends Error {
   constructor(readonly code: WheelTemplateErrorCode) {

@@ -1,8 +1,14 @@
 import { z } from "zod";
 import { MAX_OPTIONS } from "../../../shared/config/room.config";
 import { MAX_DISPLAY_NAME_LENGTH } from "../domain/name-policy";
+import { flattenLineBreaks, hasVisibleText } from "../domain/visible-text";
 
-const cleanText = (max: number) => z.string().trim().min(1).max(max);
+const cleanText = (max: number) =>
+  z
+    .string()
+    .transform(flattenLineBreaks)
+    .pipe(z.string().trim().min(1).max(max).refine(hasVisibleText));
+const spinDurationMs = z.number().int().min(5_000).max(120_000);
 // A password of spaces looks empty to the host but still locks the room, so it is refused.
 // An empty password means no password.
 const roomPassword = z
@@ -67,10 +73,12 @@ export const participantSpinPermissionSchema = z.object({
   participantId: z.string().uuid(),
   canSpin: z.boolean(),
 });
+// Only the host's own spin may name a duration; a leader spins with the room's setting.
 export const spinSchema = z.object({
   requestId: z.string().uuid(),
-  durationMs: z.number().int().min(5_000).max(120_000),
+  durationMs: spinDurationMs.optional(),
 });
+export const spinDurationSchema = z.object({ durationMs: spinDurationMs });
 
 export type CreateRoomInput = z.infer<typeof createRoomSchema>;
 export type JoinRoomInput = z.infer<typeof joinRoomSchema>;
@@ -83,6 +91,7 @@ export type PublicRoomState = {
   role: "HOST" | "GUEST";
   canSpin: boolean;
   selectionMode: "REPEAT" | "ELIMINATION";
+  spinDurationMs: number;
   displayName: string;
   participantCount: number;
   participants: Array<{

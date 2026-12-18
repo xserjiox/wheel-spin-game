@@ -6,6 +6,7 @@ import type { Ack, RoomState } from "./types";
 type Command =
   | "room.updateTitle"
   | "room.updatePassword"
+  | "room.updateSpinDuration"
   | "room.updateSelectionMode"
   | "option.add"
   | "options.replace"

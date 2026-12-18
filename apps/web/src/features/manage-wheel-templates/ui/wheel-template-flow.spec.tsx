@@ -64,7 +64,9 @@ describe("wheel template flow", () => {
       { refresh: true },
     );
 
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    // Deleting asks inside the card first.
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByText("Delete this template?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(screen.queryByRole("button", { name: /Dinner 2 choices/ })).toBeNull();
   });

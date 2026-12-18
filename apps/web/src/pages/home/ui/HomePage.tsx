@@ -1,6 +1,13 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { createRoom, restoreRoom, type RoomNavigationState } from "@/entities/room";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  createRoom,
+  type HomeNavigationState,
+  type HomeNotice,
+  restoreRoom,
+  type RoomNavigationState,
+  SPIN_SOUND_STORAGE_KEY,
+} from "@/entities/room";
 import { useSavedRooms, type SavedRoom } from "@/entities/saved-room";
 import {
   clearWheelTemplates,
@@ -8,6 +15,7 @@ import {
   type WheelSetupSelection,
 } from "@/entities/wheel-template";
 import { LanguageSwitcher } from "@/features/change-language";
+import { FEEDBACK_STORAGE_KEY } from "@/features/feature-interest";
 import { SavedRoomList } from "@/features/manage-saved-rooms";
 import { WheelTemplatePicker } from "@/features/manage-wheel-templates";
 import { ApiRequestError } from "@/shared/api/http";
@@ -21,6 +29,7 @@ import {
   useI18n,
 } from "@/shared/lib/i18n";
 import { roomCodeFromInput, roomPath } from "@/shared/lib/router";
+import { isBlankText } from "@/shared/lib/text";
 import { Brand } from "@/shared/ui/brand";
 
 type CreateInput = {
@@ -46,8 +55,18 @@ const localeLabels: Record<Locale, string> = {
   ms: "Bahasa Melayu",
 };
 
+const homeNoticeKeys = {
+  "room-deleted": "roomDeletedNotice",
+  "own-data-deleted": "ownDataDeletedNotice",
+} as const satisfies Record<HomeNotice, string>;
+
 export function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // A deletion from a room ends here, so the home page confirms that it happened.
+  const [homeNotice, setHomeNotice] = useState<HomeNotice | null>(
+    () => (location.state as HomeNavigationState | null)?.homeNotice ?? null,
+  );
   const { defaultRoomOptions, locale, setLocale, t } = useI18n();
   const localizedDefaultTitle = t("defaultTitle");
   const previousDefaultTitle = useRef(localizedDefaultTitle);
@@ -72,19 +91,28 @@ export function HomePage() {
   // The title the setup filled in last; a refresh replaces it only while it is unchanged.
   const autoTitle = useRef(localizedDefaultTitle);
   const applyWheelSetup = useCallback(
-    (selection: WheelSetupSelection | null, { refresh = false } = {}) => {
+    (selection: WheelSetupSelection | null) => {
       setTemplateOptions(selection?.options ?? null);
       setSelectionMode(selection?.selectionMode ?? "REPEAT");
       const nextTitle = selection?.roomTitle ?? localizedDefaultTitle;
       const previousAutoTitle = autoTitle.current;
       autoTitle.current = nextTitle;
-      // A new language or a renamed template keeps a title the person typed.
+      // A title the person typed stays when they pick a scenario, a template or the quick
+      // wheel; only a title the setup filled in (or an empty field) follows the new choice.
       setTitle((current) =>
-        !refresh || current === previousAutoTitle ? nextTitle : current,
+        current === previousAutoTitle || isBlankText(current) ? nextTitle : current,
       );
     },
     [localizedDefaultTitle],
   );
+
+  useEffect(() => {
+    if (!homeNotice) return;
+    // A reload or Back must not repeat the message.
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    const timer = window.setTimeout(() => setHomeNotice(null), 5_000);
+    return () => window.clearTimeout(timer);
+  }, [homeNotice, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     const oldDefaultTitle = previousDefaultTitle.current;
@@ -98,7 +126,11 @@ export function HomePage() {
     event.preventDefault();
     // The browser accepts spaces in a required field, but the server trims them away.
     // A password of spaces would lock the room with something nobody sees as a password.
-    if (!hostName.trim() || !title.trim() || (passwordEnabled && !password.trim())) {
+    if (
+      isBlankText(hostName) ||
+      isBlankText(title) ||
+      (passwordEnabled && !password.trim())
+    ) {
       setError(t("errorBlankField"));
       return;
     }
@@ -188,6 +220,8 @@ export function HomePage() {
     clearRooms();
     clearWheelTemplates(window.localStorage);
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    window.localStorage.removeItem(SPIN_SOUND_STORAGE_KEY);
+    window.localStorage.removeItem(FEEDBACK_STORAGE_KEY);
     window.location.assign("/");
   };
 
@@ -200,6 +234,12 @@ export function HomePage() {
           <LanguageSwitcher />
         </div>
       </header>
+
+      {homeNotice && (
+        <div className="toast" role="status">
+          <span>{t(homeNoticeKeys[homeNotice])}</span>
+        </div>
+      )}
 
       <section className="landing-grid">
         <div className="landing-copy">

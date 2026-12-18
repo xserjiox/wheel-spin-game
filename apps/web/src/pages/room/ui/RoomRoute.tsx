@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   getRoomMeta,
+  type HomeNavigationState,
+  type HomeNotice,
   joinRoom,
   restoreRoom,
   type RoomMeta,
@@ -137,7 +139,12 @@ export function RoomRoute() {
 
   // The localized home keeps the language: "/" is the English home, and going back to it
   // would switch the interface to English.
-  const goHome = () => navigate(homePathForLocale(locale));
+  const goHome = (notice?: HomeNotice) =>
+    navigate(homePathForLocale(locale), {
+      state: notice
+        ? ({ homeNotice: notice } satisfies HomeNavigationState)
+        : undefined,
+    });
   // Clearing the flag keeps a page reload from opening the invitation again.
   const clearInviteFlag = useCallback(() => {
     navigate(`${location.pathname}${location.search}`, {
@@ -159,14 +166,14 @@ export function RoomRoute() {
   if (view.kind === "loading") return <LoadingScreen />;
   if (canonicalCode && canonicalCode !== code) return <LoadingScreen />;
   if (view.kind === "missing") {
-    return <UnavailableScreen message={view.message} onHome={goHome} />;
+    return <UnavailableScreen message={view.message} onHome={() => goHome()} />;
   }
 
   if (view.kind === "join") {
     return (
       <JoinRoomPage
         meta={view.meta}
-        onBack={goHome}
+        onBack={() => goHome()}
         onJoin={async (input) => {
           const parameters = {
             entry_type: joinEntryType,

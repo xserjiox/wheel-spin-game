@@ -33,7 +33,8 @@ describe("MyProposals", () => {
       </I18nProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    // The button names the idea, so a screen reader tells the edit buttons apart.
+    fireEvent.click(screen.getByRole("button", { name: "Edit Order pizza" }));
     const input = screen.getByRole("textbox", { name: "Edit Order pizza" });
     expect(input.getAttribute("maxlength")).toBe("80");
     fireEvent.change(input, { target: { value: "Order sushi" } });

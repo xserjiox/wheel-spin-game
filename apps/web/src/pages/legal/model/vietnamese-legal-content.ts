@@ -32,7 +32,7 @@ export const vietnameseLegalDocuments = {
         items: [
           "Dữ liệu phòng do bạn cung cấp: tên hiển thị, tên phòng, các lựa chọn trên vòng quay, đề xuất, mật khẩu tùy chọn, quyền hạn, dấu thời gian và kết quả quay chung. Mật khẩu chỉ được lưu dưới dạng mã băm một chiều Argon2.",
           "Dữ liệu phiên và bảo mật: mã thông báo phiên phòng ngẫu nhiên (cơ sở dữ liệu chỉ lưu mã băm của nó), bản ghi IP tạm thời trong bộ nhớ dùng để hạn chế các lần tham gia thất bại và nhật ký HTTP vận hành mà nhà cung cấp dịch vụ lưu trữ có thể tạo.",
-          "Dữ liệu trên thiết bị: ngôn ngữ, lối tắt phòng đã lưu, mẫu vòng quay và bản ghi đồng ý phân tích của bạn.",
+          "Dữ liệu trên thiết bị: ngôn ngữ, lối tắt phòng đã lưu, mẫu vòng quay, cài đặt âm thanh quay, khảo sát góp ý đã hiển thị hay chưa và những tính năng sắp có bạn đã chạm, cùng bản ghi đồng ý phân tích của bạn.",
           "Google Fonts nhận địa chỉ IP và siêu dữ liệu HTTP thông thường khi trình duyệt của bạn yêu cầu phông chữ giao diện.",
         ],
       },
@@ -68,7 +68,7 @@ export const vietnameseLegalDocuments = {
         items: [
           "Phòng và các bản ghi cơ sở dữ liệu liên quan hết hạn sau bảy ngày không hoạt động và được xóa trong quy trình dọn dẹp hằng giờ; chủ phòng có thể xóa phòng sớm hơn. Cookie phiên phòng hết hạn sau bảy ngày. Trước khi phòng hết hạn bị xóa, phòng được cộng vào số liệu tổng hợp ẩn danh theo ngày: ngày tạo, có đặt mật khẩu hay không, số người tham gia, vòng quay đã được quay hay chưa, nhóm thử nghiệm vòng quay ban đầu (A, B hoặc none) và các lựa chọn ban đầu đã từng được thay đổi hay chưa. Số liệu này không chứa mã phòng, tên hay nội dung vòng quay.",
           "Bản ghi tham gia thất bại chỉ tồn tại trong bộ nhớ máy chủ. Nhật ký lưu trữ và bản sao lưu tuân theo thời gian lưu giữ đã cấu hình của nhà cung cấp vận hành chính thức.",
-          "Lối tắt phòng đã lưu, ngôn ngữ và mẫu vẫn nằm trên thiết bị cho đến khi bị xóa. Bản ghi đồng ý hết hạn sau 180 ngày, sau đó chúng tôi sẽ hỏi lại.",
+          "Lối tắt phòng đã lưu, ngôn ngữ và mẫu vẫn nằm trên thiết bị cho đến khi bị xóa. Cài đặt âm thanh quay và bản ghi về khảo sát cùng các tính năng sắp có bạn đã chạm được giữ cho đến khi thay đổi hoặc dữ liệu trang web bị xóa, kể cả bằng nút Xóa dữ liệu trên thiết bị này ở thẻ Phòng của tôi. Bản ghi đồng ý hết hạn sau 180 ngày, sau đó chúng tôi sẽ hỏi lại.",
           "Cookie phân tích được cấu hình để tồn tại không quá 180 ngày và không được gia hạn khi bạn truy cập lại. Khi bạn rút lại sự đồng ý, trình duyệt được yêu cầu xóa cookie _ga của GatherWheel.",
           "Dữ liệu cấp người dùng và sự kiện của GA4 dự kiến được lưu trong hai tháng. Theo điều khoản của mình, Google có thể lưu báo cáo tổng hợp hoặc dữ liệu cần giữ vì lý do bảo mật hay pháp lý lâu hơn.",
         ],
@@ -115,6 +115,7 @@ export const vietnameseLegalDocuments = {
           "gatherwheel-rooms và khóa cũ gatherwheel-host-rooms — lối tắt phòng được lưu theo yêu cầu của bạn; localStorage; cho đến khi bị xóa hoặc phòng hết hạn.",
           "gatherwheel-templates — mẫu vòng quay được lưu trên thiết bị này; localStorage; cho đến khi bị xóa.",
           "gatherwheel-feedback — khảo sát “Còn thiếu gì?” đã hiển thị hay chưa và những tính năng “Sắp có” bạn đã chạm, để không hỏi lại; localStorage; cho đến khi bị xóa.",
+          "gatherwheel-spin-sound - âm thanh quay đang bật hay tắt, được lưu khi bạn gạt công tắc trong phòng; localStorage; giữ lại cho đến khi được thay đổi hoặc xóa.",
           "gatherwheel-consent-v1 — lựa chọn phân tích, thời điểm quyết định và ngày hết hạn; localStorage hoàn toàn cần thiết; 180 ngày.",
         ],
       },

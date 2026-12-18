@@ -15,6 +15,7 @@ import {
   getOptionProbability,
   getOptionWeight,
   getWheelColorIndexes,
+  type HomeNotice,
   MIN_OPTION_CHANCE,
   type Option,
   type RoomState,
@@ -50,6 +51,7 @@ import { SaveRoomPrompt } from "@/features/manage-saved-rooms";
 import { SaveWheelTemplate } from "@/features/manage-wheel-templates";
 import { ShareRoomButton } from "@/features/share-room";
 import { useI18n } from "@/shared/lib/i18n";
+import { isBlankText } from "@/shared/lib/text";
 import { Brand } from "@/shared/ui/brand";
 import { EditableRoomTitle } from "./EditableRoomTitle";
 import { roomDocumentTitle } from "./room-document-title";
@@ -80,13 +82,20 @@ export function RoomPage({
   showInvite?: boolean;
   customizeWheel?: boolean;
   onInviteClosed?: () => void;
-  onExit: () => void;
+  onExit: (notice?: HomeNotice) => void;
 }) {
   const { localeTag, t } = useI18n();
   const { state, connected, error, clearError, canceledSpinId, exitReason, command } =
     useRoom(code, initialState);
   const [tab, setTab] = useState<Tab>("options");
-  const [duration, setDuration] = useState("20");
+  // The room keeps the host's spin time, so a reload, another tab or a leader uses the same one.
+  const [duration, setDuration] = useState(() =>
+    String(initialState.spinDurationMs / 1_000),
+  );
+  const durationTimer = useRef<number | null>(null);
+  // A typed time not yet sent; it is sent on leaving or reloading so the choice is not lost.
+  const pendingDuration = useRef<number | null>(null);
+  const notifiedCancel = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
   const [isSaved, setIsSaved] = useState(() =>
     readSavedRooms(window.localStorage).some((room) => room.code === code),
@@ -116,6 +125,31 @@ export function RoomPage({
   const roundFinished = state.options.length >= 2 && availableOptions.length < 2;
 
   useEffect(() => {
+    setDuration(String(state.spinDurationMs / 1_000));
+  }, [state.spinDurationMs]);
+  const flushDuration = useCallback(() => {
+    if (durationTimer.current !== null) window.clearTimeout(durationTimer.current);
+    durationTimer.current = null;
+    const durationMs = pendingDuration.current;
+    pendingDuration.current = null;
+    if (durationMs !== null) void command("room.updateSpinDuration", { durationMs });
+  }, [command]);
+  // The socket closes when the room unmounts, so the last typed time goes out before that:
+  // when the page is hidden for a reload or a closed tab, and when the logo is pressed.
+  useEffect(() => {
+    window.addEventListener("pagehide", flushDuration);
+    return () => {
+      window.removeEventListener("pagehide", flushDuration);
+      if (durationTimer.current !== null) window.clearTimeout(durationTimer.current);
+    };
+  }, [flushDuration]);
+  // Guests see the wheel stop at once, so they are told the host called the spin off.
+  useEffect(() => {
+    if (!canceledSpinId || isHost || notifiedCancel.current === canceledSpinId) return;
+    notifiedCancel.current = canceledSpinId;
+    setNotice(t("spinCanceledNotice"));
+  }, [canceledSpinId, isHost, t]);
+  useEffect(() => {
     if (isSaved) saveRoom(window.localStorage, state);
   }, [isSaved, state.code, state.expiresAt, state.role, state.title]);
   useEffect(() => {
@@ -144,7 +178,7 @@ export function RoomPage({
     if (!connected) return t("reconnecting");
     if (isSpinning) return t("wheelSpinning");
     if (availableOptions.length < 2) {
-      if (!isHost) return t("waitingHost");
+      if (!isHost) return roundFinished ? t("waitingNewRound") : t("waitingHost");
       return roundFinished ? t("errorNeedAvailableOptions") : t("addTwo");
     }
     if (!state.canSpin) return t("waitingHost");
@@ -162,16 +196,37 @@ export function RoomPage({
   ]);
 
   if (exitReason) {
-    return <RemovedFromRoomScreen reason={exitReason} onHome={onExit} />;
+    return <RemovedFromRoomScreen reason={exitReason} onHome={() => onExit()} />;
   }
 
   const run = async () => {
     if (!durationIsValid) return;
     const result = await command("spin.start", {
       requestId: crypto.randomUUID(),
-      durationMs: Number(duration) * 1_000,
+      // A leader spins for the time the host chose; the server keeps it for the room.
+      ...(isHost ? { durationMs: Number(duration) * 1_000 } : {}),
     });
     if (result.ok) trackAnalyticsEvent("spin_start");
+  };
+
+  const changeDuration = (
+    nextDuration: string,
+    { immediate = false }: { immediate?: boolean } = {},
+  ) => {
+    setDuration(nextDuration);
+    if (durationTimer.current !== null) window.clearTimeout(durationTimer.current);
+    durationTimer.current = null;
+    pendingDuration.current = null;
+    if (!isHost || !isValidSpinDuration(nextDuration)) return;
+    const durationMs = Number(nextDuration) * 1_000;
+    if (durationMs === state.spinDurationMs) return;
+    pendingDuration.current = durationMs;
+    if (immediate) {
+      flushDuration();
+      return;
+    }
+    // Typing 120 passes through 1 and 12; only the time the host stops at is saved.
+    durationTimer.current = window.setTimeout(flushDuration, 400);
   };
 
   const cancelSpin = async () => {
@@ -240,7 +295,12 @@ export function RoomPage({
   return (
     <main className="room-shell">
       <header className="room-topbar">
-        <Brand onClick={onExit} />
+        <Brand
+          onClick={() => {
+            flushDuration();
+            onExit();
+          }}
+        />
         <div className="room-summary">
           <span className={`connection-dot ${connected ? "online" : ""}`} />
           <span className="participant-count">
@@ -273,8 +333,6 @@ export function RoomPage({
           {error && <button onClick={clearError}>×</button>}
         </div>
       )}
-
-      {surveyOpen && <MissingFeatureSurvey onClose={closeSurvey} />}
 
       {inviteVariant && (
         <InviteRoomDialog
@@ -363,6 +421,8 @@ export function RoomPage({
             selectionMode={state.selectionMode}
             onStatus={setNotice}
           />
+
+          {surveyOpen && <MissingFeatureSurvey onClose={closeSurvey} />}
         </section>
 
         <aside className="control-panel room-panel">
@@ -400,7 +460,7 @@ export function RoomPage({
                 disabled={isSpinning}
                 connected={connected}
                 duration={duration}
-                setDuration={setDuration}
+                setDuration={changeDuration}
                 add={(label) => command("option.add", { label })}
                 updateChance={(optionId, chance) =>
                   command("option.updateChance", { optionId, chance })
@@ -521,7 +581,7 @@ function HostOptions({
   disabled: boolean;
   connected: boolean;
   duration: string;
-  setDuration: (duration: string) => void;
+  setDuration: (duration: string, options?: { immediate?: boolean }) => void;
   add: (label: string) => Promise<unknown>;
   updateChance: (id: string, chance: number) => Promise<unknown>;
   equalizeChances: () => Promise<unknown>;
@@ -554,7 +614,7 @@ function HostOptions({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     // Spaces alone are not a slot; say so instead of ignoring the click.
-    if (!label.trim()) {
+    if (isBlankText(label)) {
       setBlankLabel(label.length > 0);
       return;
     }
@@ -786,13 +846,12 @@ export function OptionChanceControl({
     [],
   );
 
+  // Chances are kept to one decimal, so 12,55 becomes 12,6 instead of being refused.
   const parseChance = (value: string) => {
     const normalized = value.trim().replace(",", ".");
-    if (!/^\d+(?:\.\d{0,1})?$/.test(normalized)) return null;
-    const valueAsNumber = Number(normalized);
-    return valueAsNumber >= MIN_OPTION_CHANCE && valueAsNumber <= maxChance
-      ? roundChance(valueAsNumber)
-      : null;
+    if (!/^\d+(?:\.\d*)?$/.test(normalized)) return null;
+    const rounded = roundChance(Number(normalized));
+    return rounded >= MIN_OPTION_CHANCE && rounded <= maxChance ? rounded : null;
   };
 
   const commit = async (nextChance: number) => {
@@ -986,7 +1045,7 @@ function GuestProposal({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     // The browser accepts spaces in a required field; tell the guest instead of doing nothing.
-    if (!label.trim()) {
+    if (isBlankText(label)) {
       setBlankLabel(true);
       return;
     }
@@ -1086,6 +1145,7 @@ function ProposalList({
                   className="accept-button"
                   disabled={disabled}
                   onClick={() => void review(proposal.id, "accept")}
+                  aria-label={t("acceptIdeaNamed", { idea: proposal.label })}
                 >
                   {t("add")}
                 </button>
@@ -1093,7 +1153,8 @@ function ProposalList({
                   className="reject-button"
                   disabled={disabled}
                   onClick={() => void review(proposal.id, "reject")}
-                  aria-label={t("reject")}
+                  aria-label={t("rejectIdeaNamed", { idea: proposal.label })}
+                  title={t("reject")}
                 >
                   ×
                 </button>

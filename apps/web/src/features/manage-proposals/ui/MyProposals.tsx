@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import type { Ack, RoomProposal } from "@/entities/room";
 import { useI18n } from "@/shared/lib/i18n";
+import { isBlankText } from "@/shared/lib/text";
 
 export function MyProposals({
   proposals,
@@ -40,7 +41,7 @@ export function MyProposals({
 
   const submitEdit = async (event: FormEvent, proposalId: string) => {
     event.preventDefault();
-    if (!draft.trim()) {
+    if (isBlankText(draft)) {
       setBlankDraft(true);
       return;
     }
@@ -117,6 +118,7 @@ export function MyProposals({
                     type="button"
                     disabled={!connected || removingId !== null}
                     onClick={() => edit(proposal)}
+                    aria-label={t("editIdeaNamed", { idea: proposal.label })}
                   >
                     {t("editIdea")}
                   </button>

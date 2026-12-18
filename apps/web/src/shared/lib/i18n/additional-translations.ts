@@ -11,9 +11,9 @@ const es = {
   roomSaved: "Sala guardada en este dispositivo",
   clearDeviceData: "Borrar los datos de este dispositivo",
   clearDeviceDataCopy:
-    "Elimina los accesos a salas, las plantillas de ruleta y la preferencia de idioma. Las sesiones activas no se eliminan.",
+    "Elimina los accesos a salas, las plantillas de ruleta, la preferencia de idioma, el ajuste de sonido y las respuestas a la encuesta. Las sesiones activas no se eliminan.",
   clearDeviceDataConfirm:
-    "¿Borrar de este dispositivo los accesos a salas, las plantillas de ruleta y la preferencia de idioma?",
+    "¿Borrar de este dispositivo los accesos a salas, las plantillas de ruleta, la preferencia de idioma, el ajuste de sonido y las respuestas a la encuesta?",
   dataControls: "Tus datos",
   dataControlsCopy:
     "Descarga o elimina los datos vinculados a tu identidad actual en la sala.",
@@ -373,6 +373,14 @@ const es = {
   errorOptionExists: "Esta opción ya está en la ruleta",
   pageNotFound: "Página no encontrada",
   errorBlankField: "Este campo no puede contener solo espacios",
+  errorProposalExists: "Esta idea ya está esperando al anfitrión",
+  errorTemplateNameTaken: "Ya existe una plantilla con este nombre",
+  spinCanceledNotice: "El anfitrión canceló el giro",
+  ownDataDeletedNotice: "Tus datos se eliminaron de la sala",
+  roomDeletedNotice: "Se eliminaron la sala y todos sus datos",
+  waitingNewRound: "Esperando a que el anfitrión inicie una nueva ronda",
+  acceptIdeaNamed: 'Añadir "{idea}" a la ruleta',
+  rejectIdeaNamed: 'Rechazar "{idea}"',
 };
 
 const pt = {
@@ -387,9 +395,9 @@ const pt = {
   roomSaved: "Sala salva neste dispositivo",
   clearDeviceData: "Limpar os dados deste dispositivo",
   clearDeviceDataCopy:
-    "Remove atalhos de salas, modelos de roleta e a preferência de idioma. As sessões ativas não são excluídas.",
+    "Remove atalhos de salas, modelos de roleta, a preferência de idioma, a configuração de som e as respostas da pesquisa. As sessões ativas não são excluídas.",
   clearDeviceDataConfirm:
-    "Remover deste dispositivo os atalhos de salas, os modelos de roleta e a preferência de idioma?",
+    "Remover deste dispositivo os atalhos de salas, os modelos de roleta, a preferência de idioma, a configuração de som e as respostas da pesquisa?",
   dataControls: "Seus dados",
   dataControlsCopy:
     "Baixe ou exclua os dados vinculados à sua identidade atual na sala.",
@@ -750,6 +758,14 @@ const pt = {
   errorOptionExists: "Esta opção já está na roleta",
   pageNotFound: "Página não encontrada",
   errorBlankField: "Este campo não pode conter apenas espaços",
+  errorProposalExists: "Esta ideia já está aguardando o anfitrião",
+  errorTemplateNameTaken: "Já existe um modelo com este nome",
+  spinCanceledNotice: "O anfitrião cancelou o giro",
+  ownDataDeletedNotice: "Seus dados foram excluídos da sala",
+  roomDeletedNotice: "A sala e todos os seus dados foram excluídos",
+  waitingNewRound: "Aguardando o anfitrião iniciar uma nova rodada",
+  acceptIdeaNamed: 'Adicionar "{idea}" à roleta',
+  rejectIdeaNamed: 'Rejeitar "{idea}"',
 };
 
 const ja = {
@@ -765,9 +781,9 @@ const ja = {
   roomSaved: "この端末にルームを保存しました",
   clearDeviceData: "この端末のデータを消去",
   clearDeviceDataCopy:
-    "保存したルーム、ルーレットのテンプレート、言語設定を削除します。利用中のルームセッションは削除されません。",
+    "保存したルーム、ルーレットのテンプレート、言語設定、サウンド設定、アンケートの回答を削除します。利用中のルームセッションは削除されません。",
   clearDeviceDataConfirm:
-    "この端末から保存したルーム、ルーレットのテンプレート、言語設定を削除しますか？",
+    "この端末から保存したルーム、ルーレットのテンプレート、言語設定、サウンド設定、アンケートの回答を削除しますか？",
   dataControls: "あなたのデータ",
   dataControlsCopy: "現在のルームIDに関連するデータをダウンロードまたは削除できます。",
   exportMyData: "自分のデータをダウンロード",
@@ -1120,6 +1136,14 @@ const ja = {
   errorOptionExists: "この項目はすでにルーレットにあります",
   pageNotFound: "ページが見つかりません",
   errorBlankField: "空白だけでは入力できません",
+  errorProposalExists: "このアイデアはすでにホストの確認待ちです",
+  errorTemplateNameTaken: "同じ名前のテンプレートがすでにあります",
+  spinCanceledNotice: "ホストが回転を取り消しました",
+  ownDataDeletedNotice: "ルームからあなたのデータを削除しました",
+  roomDeletedNotice: "ルームとそのすべてのデータを削除しました",
+  waitingNewRound: "ホストが新しいラウンドを始めるのを待っています",
+  acceptIdeaNamed: "「{idea}」をルーレットに追加",
+  rejectIdeaNamed: "「{idea}」を却下",
 };
 
 const zhHant = {
@@ -1133,8 +1157,9 @@ const zhHant = {
   roomSaved: "房間已儲存在此裝置上",
   clearDeviceData: "清除此裝置上的資料",
   clearDeviceDataCopy:
-    "移除已儲存的房間捷徑、轉盤範本和語言偏好。使用中的房間工作階段不會被刪除。",
-  clearDeviceDataConfirm: "要移除此裝置上的房間捷徑、轉盤範本和語言偏好嗎？",
+    "移除已儲存的房間捷徑、轉盤範本、語言偏好、音效設定和問卷回答。使用中的房間工作階段不會被刪除。",
+  clearDeviceDataConfirm:
+    "要移除此裝置上的房間捷徑、轉盤範本、語言偏好、音效設定和問卷回答嗎？",
   dataControls: "你的資料",
   dataControlsCopy: "下載或刪除與你目前房間身分相關的資料。",
   exportMyData: "下載我的資料",
@@ -1472,6 +1497,14 @@ const zhHant = {
   errorOptionExists: "轉盤上已有這個選項",
   pageNotFound: "找不到頁面",
   errorBlankField: "此欄位不能只包含空格",
+  errorProposalExists: "這個想法已在等待主持人處理",
+  errorTemplateNameTaken: "已有同名範本",
+  spinCanceledNotice: "主持人取消了這次轉動",
+  ownDataDeletedNotice: "你的資料已從房間中刪除",
+  roomDeletedNotice: "房間及其所有資料已刪除",
+  waitingNewRound: "等待主持人開始新一輪",
+  acceptIdeaNamed: "將「{idea}」加入轉盤",
+  rejectIdeaNamed: "拒絕「{idea}」",
 };
 
 export const additionalDictionaries = { es, pt, ja, zhHant };

@@ -12,5 +12,6 @@ describe("room links", () => {
     expect(roomCodeFromInput("https://gatherwheel.com/r/K7MX4QPA")).toBe("K7MX4QPA");
     expect(roomCodeFromInput("gatherwheel.com/r/K7MX4QPA?via=qr#top")).toBe("K7MX4QPA");
     expect(roomCodeFromInput("localhost:5173/r/k7mx4qpa/")).toBe("k7mx4qpa");
+    expect(roomCodeFromInput(" k7mx 4qpa ")).toBe("k7mx4qpa");
   });
 });

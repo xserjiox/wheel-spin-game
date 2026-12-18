@@ -1,5 +1,10 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { deleteOwnData, deleteRoomData, exportOwnData } from "@/entities/room";
+import {
+  deleteOwnData,
+  deleteRoomData,
+  exportOwnData,
+  type HomeNotice,
+} from "@/entities/room";
 import { removeSavedRoom } from "@/entities/saved-room";
 import { translateError, useI18n } from "@/shared/lib/i18n";
 import { useModalLayer } from "@/shared/lib/modal-layer";
@@ -17,7 +22,7 @@ export function RoomSettings({
   hasPassword: boolean;
   disabled: boolean;
   update: (password: string) => Promise<unknown>;
-  onExit: () => void;
+  onExit: (notice?: HomeNotice) => void;
 }) {
   const { t } = useI18n();
   const [password, setPassword] = useState("");
@@ -75,7 +80,8 @@ export function RoomSettings({
       if (isHost) await deleteRoomData(code);
       else await deleteOwnData(code);
       removeSavedRoom(window.localStorage, code);
-      onExit();
+      // The home page confirms the deletion, so leaving the room is not the only sign of it.
+      onExit(isHost ? "room-deleted" : "own-data-deleted");
     } catch (error) {
       setDataError(
         error instanceof Error ? translateError(error.message, t) : t("requestFailed"),

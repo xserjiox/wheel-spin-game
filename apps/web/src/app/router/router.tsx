@@ -1,6 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 import { AppShell } from "@/app/AppShell";
-import { HomePage } from "@/pages/home";
+import { EnglishHomeRedirect, HomePage } from "@/pages/home";
 import { LoadingScreen } from "@/shared/ui/loading-screen";
 
 export const router = createBrowserRouter([
@@ -11,6 +11,10 @@ export const router = createBrowserRouter([
       {
         path: "/",
         element: <HomePage />,
+      },
+      {
+        path: "/en/",
+        element: <EnglishHomeRedirect />,
       },
       {
         path: "/ru/",

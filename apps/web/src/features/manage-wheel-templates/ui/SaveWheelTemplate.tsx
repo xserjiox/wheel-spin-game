@@ -6,6 +6,7 @@ import {
 } from "@/entities/wheel-template";
 import { trackAnalyticsEvent } from "@/shared/lib/analytics";
 import { useI18n } from "@/shared/lib/i18n";
+import { isBlankText } from "@/shared/lib/text";
 
 export function SaveWheelTemplate({
   title,
@@ -23,6 +24,7 @@ export function SaveWheelTemplate({
   const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState(title);
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState("");
 
   useEffect(() => {
     if (!expanded) setName(title);
@@ -30,7 +32,12 @@ export function SaveWheelTemplate({
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || saving) return;
+    if (saving) return;
+    // An empty name used to be ignored without a word; now the form says what is wrong.
+    if (isBlankText(name)) {
+      setNameError(t("errorBlankField"));
+      return;
+    }
     setSaving(true);
 
     try {
@@ -39,6 +46,10 @@ export function SaveWheelTemplate({
       trackAnalyticsEvent("template_save");
       setExpanded(false);
     } catch (error) {
+      if (error instanceof WheelTemplateError && error.code === "TEMPLATE_NAME_TAKEN") {
+        setNameError(t("errorTemplateNameTaken"));
+        return;
+      }
       onStatus(
         error instanceof WheelTemplateError && error.code === "TEMPLATE_LIMIT"
           ? t("templateLimitReached")
@@ -70,11 +81,20 @@ export function SaveWheelTemplate({
         <input
           value={name}
           maxLength={60}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            setNameError("");
+          }}
+          aria-invalid={nameError ? true : undefined}
           autoFocus
           required
         />
       </label>
+      {nameError && (
+        <p className="form-error" role="alert">
+          {nameError}
+        </p>
+      )}
       <div>
         <button className="template-confirm-button" disabled={saving}>
           {saving ? t("saving") : t("saveTemplate")}
@@ -82,7 +102,10 @@ export function SaveWheelTemplate({
         <button
           className="template-cancel-button"
           type="button"
-          onClick={() => setExpanded(false)}
+          onClick={() => {
+            setExpanded(false);
+            setNameError("");
+          }}
         >
           {t("cancel")}
         </button>

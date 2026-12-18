@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Ack } from "@/entities/room";
+import { flattenLineBreaks, isBlankText } from "@/shared/lib/text";
 
 export function EditableRoomTitle({
   value,
@@ -39,7 +40,7 @@ export function EditableRoomTitle({
     const nextTitle = draft.trim();
     setIsEditing(false);
 
-    if (!nextTitle) {
+    if (isBlankText(nextTitle)) {
       setDraft(value);
       return;
     }
@@ -85,7 +86,8 @@ export function EditableRoomTitle({
         value={draft}
         rows={1}
         maxLength={60}
-        onChange={(event) => setDraft(event.target.value)}
+        // The title is one line; a pasted line break would otherwise be saved with it.
+        onChange={(event) => setDraft(flattenLineBreaks(event.target.value))}
         onBlur={() => {
           if (cancelEditRef.current) {
             cancelEditRef.current = false;

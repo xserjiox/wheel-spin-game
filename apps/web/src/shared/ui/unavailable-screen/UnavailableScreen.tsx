@@ -21,7 +21,8 @@ export function UnavailableScreen({
           ✦
         </span>
         <p className="eyebrow">{eyebrow ?? t("unavailable")}</p>
-        <h1>{title ?? (message ? translateError(message, t) : t("roomNotFound"))}</h1>
+        {/* A malformed code and a closed room read the same, so people are not left guessing. */}
+        <h1>{title ?? (message ? translateError(message, t) : t("errorClosed"))}</h1>
         <button className="primary-button centered-button" onClick={onHome}>
           {t("home")}
         </button>

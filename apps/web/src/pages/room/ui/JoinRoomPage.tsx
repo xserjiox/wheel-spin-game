@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import type { RoomMeta } from "@/entities/room";
 import { LanguageSwitcher } from "@/features/change-language";
 import { translateError, useI18n } from "@/shared/lib/i18n";
+import { isBlankText } from "@/shared/lib/text";
 import { Brand } from "@/shared/ui/brand";
 
 export function JoinRoomPage({
@@ -22,7 +23,7 @@ export function JoinRoomPage({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     // The browser accepts spaces in a required field, but the server trims them away.
-    if (!name.trim()) {
+    if (isBlankText(name)) {
       setError(t("errorBlankField"));
       return;
     }

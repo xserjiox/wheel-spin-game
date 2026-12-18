@@ -69,6 +69,7 @@ const roomStateSelect = {
   code: true,
   title: true,
   selectionMode: true,
+  spinDurationMs: true,
   status: true,
   version: true,
   activeSpinId: true,
@@ -453,6 +454,7 @@ export class RoomsService {
         participant.role === ParticipantRole.HOST ||
         Boolean(currentParticipant?.canSpin),
       selectionMode: room.selectionMode,
+      spinDurationMs: room.spinDurationMs,
       displayName: participant.displayName,
       participantCount: room.participants.length,
       participants: room.participants.map((roomParticipant) => ({
@@ -570,6 +572,21 @@ export class RoomsService {
           version: { increment: 1 },
           ...this.activityData(),
         },
+      });
+    });
+  }
+
+  async updateSpinDuration(
+    participant: SessionParticipant,
+    spinDurationMs: number,
+  ): Promise<void> {
+    this.assertHost(participant);
+    await this.assertRoomActive(participant.roomId);
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockRoom(tx, participant.roomId);
+      await tx.room.update({
+        where: { id: participant.roomId },
+        data: { spinDurationMs, version: { increment: 1 }, ...this.activityData() },
       });
     });
   }
@@ -780,6 +797,7 @@ export class RoomsService {
       }
       // The host could never accept a copy of a slot, so the guest learns about it right away.
       await this.assertNewOptionLabel(tx, participant.roomId, label);
+      await this.assertNewOwnProposalLabel(tx, participant, label);
       await tx.proposal.create({
         data: { roomId: participant.roomId, participantId: participant.id, label },
       });
@@ -799,6 +817,7 @@ export class RoomsService {
     await this.prisma.$transaction(async (tx) => {
       await this.lockRoom(tx, participant.roomId);
       await this.assertNewOptionLabel(tx, participant.roomId, label);
+      await this.assertNewOwnProposalLabel(tx, participant, label, proposalId);
       const result = await tx.proposal.updateMany({
         where: {
           id: proposalId,
@@ -886,6 +905,22 @@ export class RoomsService {
           select: { id: true },
         });
         await this.giveNewOptionEqualChance(tx, participant.roomId, option.id);
+        // Copies of the idea from other guests can never be added now, so they go too.
+        const key = optionLabelKey(proposal.label);
+        const otherPending = await tx.proposal.findMany({
+          where: {
+            roomId: participant.roomId,
+            status: ProposalStatus.PENDING,
+            id: { not: proposalId },
+          },
+          select: { id: true, label: true },
+        });
+        const copies = otherPending
+          .filter((pending) => optionLabelKey(pending.label) === key)
+          .map((pending) => pending.id);
+        if (copies.length > 0) {
+          await tx.proposal.deleteMany({ where: { id: { in: copies } } });
+        }
       }
       await tx.room.update({
         where: { id: participant.roomId },
@@ -954,7 +989,7 @@ export class RoomsService {
   async spin(
     participant: SessionParticipant,
     requestId: string,
-    durationMs: number,
+    durationMs?: number,
   ): Promise<PublicRoomState["activeSpin"]> {
     await this.assertRoomActive(participant.roomId);
     await this.assertCanSpin(participant);
@@ -995,6 +1030,12 @@ export class RoomsService {
       if (eligibleOptions.length < 2) {
         throw new BadRequestException("NOT_ENOUGH_AVAILABLE_OPTIONS");
       }
+      // The host may spin with a new length, which becomes the room setting; a leader always
+      // uses the setting, so every spin in the room lasts as long as the host chose.
+      const spinDuration =
+        participant.role === ParticipantRole.HOST && durationMs !== undefined
+          ? durationMs
+          : room.spinDurationMs;
       const optionWeights = eligibleOptions.map((option) => Number(option.weight ?? 1));
       const winnerIndex = selectWeightedIndex(optionWeights);
       const winner = eligibleOptions[winnerIndex];
@@ -1002,7 +1043,7 @@ export class RoomsService {
         optionWeights,
         winnerIndex,
         currentRotation: room.currentRotation,
-        durationMs,
+        durationMs: spinDuration,
       });
       const startedAt = new Date(Date.now() + 350);
       const snapshot = eligibleOptions.map(({ id, label, weight, position }) => ({
@@ -1021,7 +1062,7 @@ export class RoomsService {
           winnerIndex,
           winnerLabel: winner.label,
           startedAt,
-          durationMs,
+          durationMs: spinDuration,
           finalRotation,
         },
       });
@@ -1030,6 +1071,7 @@ export class RoomsService {
         data: {
           activeSpinId: spin.id,
           currentRotation: finalRotation,
+          spinDurationMs: spinDuration,
           version: { increment: 1 },
           ...this.activityData(),
         },
@@ -1280,6 +1322,29 @@ export class RoomsService {
     });
     if (options.some((option) => optionLabelKey(option.label) === key)) {
       throw new BadRequestException("OPTION_ALREADY_EXISTS");
+    }
+  }
+
+  // A guest is told only about a copy of their own pending idea. Other guests' ideas stay hidden
+  // from them, so a copy from someone else is removed when the host adds the first one.
+  private async assertNewOwnProposalLabel(
+    tx: Prisma.TransactionClient,
+    participant: SessionParticipant,
+    label: string,
+    exceptProposalId?: string,
+  ): Promise<void> {
+    const key = optionLabelKey(label);
+    const pending = await tx.proposal.findMany({
+      where: {
+        roomId: participant.roomId,
+        participantId: participant.id,
+        status: ProposalStatus.PENDING,
+        ...(exceptProposalId ? { id: { not: exceptProposalId } } : {}),
+      },
+      select: { label: true },
+    });
+    if (pending.some((proposal) => optionLabelKey(proposal.label) === key)) {
+      throw new BadRequestException("PROPOSAL_ALREADY_EXISTS");
     }
   }
 

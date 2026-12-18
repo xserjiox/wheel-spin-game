@@ -10,9 +10,9 @@ export const ms = {
   roomSaved: "Bilik disimpan pada peranti ini",
   clearDeviceData: "Padam data pada peranti ini",
   clearDeviceDataCopy:
-    "Memadam pintasan bilik, templat roda dan pilihan bahasa. Sesi bilik yang aktif tidak dipadam.",
+    "Memadam pintasan bilik, templat roda, pilihan bahasa, tetapan bunyi dan jawapan tinjauan. Sesi bilik yang aktif tidak dipadam.",
   clearDeviceDataConfirm:
-    "Padam pintasan bilik, templat roda dan pilihan bahasa daripada peranti ini?",
+    "Padam pintasan bilik, templat roda, pilihan bahasa, tetapan bunyi dan jawapan tinjauan daripada peranti ini?",
   dataControls: "Data anda",
   dataControlsCopy:
     "Muat turun atau padam data yang dikaitkan dengan identiti semasa anda dalam bilik.",
@@ -375,4 +375,12 @@ export const ms = {
   errorOptionExists: "Pilihan ini sudah ada pada roda",
   pageNotFound: "Halaman tidak ditemui",
   errorBlankField: "Medan ini tidak boleh mengandungi ruang sahaja",
+  errorProposalExists: "Idea ini sudah menunggu keputusan hos",
+  errorTemplateNameTaken: "Templat dengan nama ini sudah wujud",
+  spinCanceledNotice: "Hos membatalkan putaran",
+  ownDataDeletedNotice: "Data anda telah dipadam daripada bilik",
+  roomDeletedNotice: "Bilik dan semua datanya telah dipadam",
+  waitingNewRound: "Menunggu hos memulakan pusingan baharu",
+  acceptIdeaNamed: 'Tambah "{idea}" pada roda',
+  rejectIdeaNamed: 'Tolak "{idea}"',
 };

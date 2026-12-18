@@ -21,7 +21,8 @@ export function SpinControls({
   isSpinning: boolean;
   connected: boolean;
   hasEnoughOptions: boolean;
-  setDuration: (duration: string) => void;
+  // immediate: a preset is a final choice; typed digits may still be on their way.
+  setDuration: (duration: string, options?: { immediate?: boolean }) => void;
   onSpin: () => void;
   onCancel: () => void;
 }) {
@@ -45,7 +46,7 @@ export function SpinControls({
                   duration === String(value) ? "time-chip active" : "time-chip"
                 }
                 type="button"
-                onClick={() => setDuration(String(value))}
+                onClick={() => setDuration(String(value), { immediate: true })}
                 disabled={isSpinning}
               >
                 {t("seconds", { value })}

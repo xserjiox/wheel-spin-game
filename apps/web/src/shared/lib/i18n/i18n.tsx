@@ -28,9 +28,9 @@ const privacyUi = {
     roomSaved: "Room saved on this device",
     clearDeviceData: "Clear data on this device",
     clearDeviceDataCopy:
-      "Removes saved room shortcuts, wheel templates, and language preference. Active room sessions are not deleted.",
+      "Removes saved room shortcuts, wheel templates, language preference, spin sound setting, and survey answers. Active room sessions are not deleted.",
     clearDeviceDataConfirm:
-      "Clear saved room shortcuts, wheel templates, and language preference from this device?",
+      "Clear saved room shortcuts, wheel templates, language preference, spin sound setting, and survey answers from this device?",
     dataControls: "Your data",
     dataControlsCopy:
       "Download the data linked to your current room identity or delete it.",
@@ -64,9 +64,9 @@ const privacyUi = {
     roomSaved: "Комната сохранена на этом устройстве",
     clearDeviceData: "Очистить данные на этом устройстве",
     clearDeviceDataCopy:
-      "Удалит ссылки на комнаты, шаблоны колеса и выбор языка. Активные сессии комнат не удаляются.",
+      "Удалит ссылки на комнаты, шаблоны колеса, выбор языка, настройку звука и ответы на опрос. Активные сессии комнат не удаляются.",
     clearDeviceDataConfirm:
-      "Удалить с этого устройства ссылки на комнаты, шаблоны колеса и выбор языка?",
+      "Удалить с этого устройства ссылки на комнаты, шаблоны колеса, выбор языка, настройку звука и ответы на опрос?",
     dataControls: "Ваши данные",
     dataControlsCopy:
       "Скачайте данные, связанные с вашей текущей ролью в комнате, или удалите их.",
@@ -99,9 +99,9 @@ const privacyUi = {
     roomSaved: "Кімнату збережено на цьому пристрої",
     clearDeviceData: "Очистити дані на цьому пристрої",
     clearDeviceDataCopy:
-      "Видалить посилання на кімнати, шаблони колеса та вибір мови. Активні сесії кімнат не видаляються.",
+      "Видалить посилання на кімнати, шаблони колеса, вибір мови, налаштування звуку та відповіді на опитування. Активні сесії кімнат не видаляються.",
     clearDeviceDataConfirm:
-      "Видалити з цього пристрою посилання на кімнати, шаблони колеса та вибір мови?",
+      "Видалити з цього пристрою посилання на кімнати, шаблони колеса, вибір мови, налаштування звуку та відповіді на опитування?",
     dataControls: "Ваші дані",
     dataControlsCopy:
       "Завантажте дані, пов’язані з вашою поточною роллю в кімнаті, або видаліть їх.",
@@ -134,9 +134,9 @@ const privacyUi = {
     roomSaved: "Raum auf diesem Gerät gespeichert",
     clearDeviceData: "Daten auf diesem Gerät löschen",
     clearDeviceDataCopy:
-      "Entfernt Raumverknüpfungen, Radvorlagen und die Sprachauswahl. Aktive Raumsitzungen bleiben bestehen.",
+      "Entfernt Raumverknüpfungen, Radvorlagen, Sprachauswahl, Sound-Einstellung und Umfrageantworten. Aktive Raumsitzungen bleiben bestehen.",
     clearDeviceDataConfirm:
-      "Raumverknüpfungen, Radvorlagen und Sprachauswahl von diesem Gerät löschen?",
+      "Raumverknüpfungen, Radvorlagen, Sprachauswahl, Sound-Einstellung und Umfrageantworten von diesem Gerät löschen?",
     dataControls: "Deine Daten",
     dataControlsCopy:
       "Lade die mit deiner aktuellen Raumidentität verknüpften Daten herunter oder lösche sie.",
@@ -167,8 +167,10 @@ const privacyUi = {
     notNow: "暂不",
     roomSaved: "房间已保存在此设备上",
     clearDeviceData: "清除此设备上的数据",
-    clearDeviceDataCopy: "删除房间快捷方式、转盘模板和语言偏好。不会删除当前房间会话。",
-    clearDeviceDataConfirm: "删除此设备上的房间快捷方式、转盘模板和语言偏好？",
+    clearDeviceDataCopy:
+      "删除房间快捷方式、转盘模板、语言偏好、声音设置和问卷回答。不会删除当前房间会话。",
+    clearDeviceDataConfirm:
+      "删除此设备上的房间快捷方式、转盘模板、语言偏好、声音设置和问卷回答？",
     dataControls: "你的数据",
     dataControlsCopy: "下载或删除与你当前房间身份相关的数据。",
     exportMyData: "下载我的数据",
@@ -626,6 +628,14 @@ const en = {
   errorOptionExists: "This choice is already on the wheel",
   pageNotFound: "Page not found",
   errorBlankField: "This field can't contain only spaces",
+  errorProposalExists: "This idea is already waiting for the host",
+  errorTemplateNameTaken: "A template with this name already exists",
+  spinCanceledNotice: "The host canceled the spin",
+  ownDataDeletedNotice: "Your data was deleted from the room",
+  roomDeletedNotice: "The room and all its data were deleted",
+  waitingNewRound: "Waiting for the host to start a new round",
+  acceptIdeaNamed: 'Add "{idea}" to the wheel',
+  rejectIdeaNamed: 'Reject "{idea}"',
 } as const;
 
 type TranslationKey = keyof typeof en;
@@ -762,7 +772,7 @@ const ru: Dictionary = {
   revokeSpinNamed: "Забрать у {name} право вращать колесо",
   removeParticipant: "Удалить",
   removeParticipantNamed: "Удалить пользователя {name}",
-  confirmRemoveTitle: "Удалить {name}?",
+  confirmRemoveTitle: "Удалить участника {name}?",
   confirmRemoveCopy:
     "Пользователь будет отключён, но сможет снова войти по ссылке-приглашению.",
   confirmRemove: "Удалить пользователя",
@@ -951,6 +961,14 @@ const ru: Dictionary = {
   errorOptionExists: "Такой вариант уже есть на колесе",
   pageNotFound: "Страница не найдена",
   errorBlankField: "Поле не может состоять только из пробелов",
+  errorProposalExists: "Такая идея уже ждёт решения хоста",
+  errorTemplateNameTaken: "Шаблон с таким названием уже есть",
+  spinCanceledNotice: "Хост отменил вращение",
+  ownDataDeletedNotice: "Ваши данные удалены из комнаты",
+  roomDeletedNotice: "Комната и все её данные удалены",
+  waitingNewRound: "Ждём, пока хост начнёт новый раунд",
+  acceptIdeaNamed: 'Добавить "{idea}" на колесо',
+  rejectIdeaNamed: 'Отклонить "{idea}"',
 };
 
 const uk: Dictionary = {
@@ -1084,7 +1102,7 @@ const uk: Dictionary = {
   revokeSpinNamed: "Забрати у {name} право обертати колесо",
   removeParticipant: "Видалити",
   removeParticipantNamed: "Видалити користувача {name}",
-  confirmRemoveTitle: "Видалити {name}?",
+  confirmRemoveTitle: "Видалити учасника {name}?",
   confirmRemoveCopy:
     "Користувача буде відключено, але він зможе знову увійти за посиланням-запрошенням.",
   confirmRemove: "Видалити користувача",
@@ -1272,6 +1290,14 @@ const uk: Dictionary = {
   errorOptionExists: "Такий варіант уже є на колесі",
   pageNotFound: "Сторінку не знайдено",
   errorBlankField: "Поле не може складатися лише з пробілів",
+  errorProposalExists: "Така ідея вже чекає на рішення хоста",
+  errorTemplateNameTaken: "Шаблон із такою назвою вже є",
+  spinCanceledNotice: "Хост скасував обертання",
+  ownDataDeletedNotice: "Ваші дані видалено з кімнати",
+  roomDeletedNotice: "Кімнату та всі її дані видалено",
+  waitingNewRound: "Чекаємо, поки хост почне новий раунд",
+  acceptIdeaNamed: 'Додати "{idea}" на колесо',
+  rejectIdeaNamed: 'Відхилити "{idea}"',
 };
 
 const de: Dictionary = {
@@ -1594,6 +1620,14 @@ const de: Dictionary = {
   errorOptionExists: "Diese Option ist bereits auf dem Rad",
   pageNotFound: "Seite nicht gefunden",
   errorBlankField: "Das Feld darf nicht nur aus Leerzeichen bestehen",
+  errorProposalExists: "Diese Idee wartet bereits auf den Host",
+  errorTemplateNameTaken: "Eine Vorlage mit diesem Namen gibt es schon",
+  spinCanceledNotice: "Der Host hat das Drehen abgebrochen",
+  ownDataDeletedNotice: "Deine Daten wurden aus dem Raum gelöscht",
+  roomDeletedNotice: "Der Raum und alle seine Daten wurden gelöscht",
+  waitingNewRound: "Warten, bis der Host eine neue Runde startet",
+  acceptIdeaNamed: '"{idea}" zum Rad hinzufügen',
+  rejectIdeaNamed: '"{idea}" ablehnen',
 };
 
 const zh: Dictionary = {
@@ -1899,6 +1933,14 @@ const zh: Dictionary = {
   errorOptionExists: "转盘上已有这个选项",
   pageNotFound: "找不到页面",
   errorBlankField: "此字段不能只包含空格",
+  errorProposalExists: "这个想法已在等待主持人处理",
+  errorTemplateNameTaken: "已有同名模板",
+  spinCanceledNotice: "主持人取消了本次转动",
+  ownDataDeletedNotice: "你的数据已从房间中删除",
+  roomDeletedNotice: "房间及其所有数据已删除",
+  waitingNewRound: "等待主持人开始新一轮",
+  acceptIdeaNamed: "将“{idea}”加入转盘",
+  rejectIdeaNamed: "拒绝“{idea}”",
 };
 
 const dictionaries: Record<Locale, Dictionary> = {
@@ -2080,6 +2122,7 @@ const errorKeys: Record<string, TranslationKey> = {
   RATE_LIMIT_EXCEEDED: "errorRateLimited",
   CHANCE_OUT_OF_RANGE: "errorChanceOutOfRange",
   PROPOSAL_NOT_PENDING: "errorProposalHandled",
+  PROPOSAL_ALREADY_EXISTS: "errorProposalExists",
   PARTICIPANT_NOT_FOUND: "errorParticipantNotFound",
   CANNOT_REMOVE_HOST: "errorCannotRemoveHost",
   SPIN_PERMISSION_REQUIRED: "errorSpinPermissionRequired",

@@ -39,7 +39,7 @@ describe("own proposals", () => {
           expiresAt: new Date("2099-01-01T00:00:00.000Z"),
         },
       ]),
-      proposal: { updateMany },
+      proposal: { updateMany, findMany: vi.fn().mockResolvedValue([]) },
       option: { findMany: vi.fn().mockResolvedValue([{ label: "Pizza" }]) },
       room: { update: roomUpdate },
     };
@@ -69,9 +69,15 @@ describe("own proposals", () => {
     expect(roomUpdate).toHaveBeenCalledOnce();
   });
 
-  function createGuestProposalService(existingLabels: string[]) {
+  function createGuestProposalService(
+    existingLabels: string[],
+    pendingLabels: string[] = [],
+  ) {
     const proposalCreate = vi.fn().mockResolvedValue({});
     const proposalUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const proposalFindMany = vi
+      .fn()
+      .mockResolvedValue(pendingLabels.map((label) => ({ label })));
     const tx = {
       $queryRaw: vi.fn().mockResolvedValue([
         {
@@ -83,6 +89,7 @@ describe("own proposals", () => {
         count: vi.fn().mockResolvedValue(0),
         create: proposalCreate,
         updateMany: proposalUpdateMany,
+        findMany: proposalFindMany,
       },
       option: {
         findMany: vi.fn().mockResolvedValue(existingLabels.map((label) => ({ label }))),
@@ -102,6 +109,7 @@ describe("own proposals", () => {
       service: new RoomsService(prisma, new SessionService()),
       proposalCreate,
       proposalUpdateMany,
+      proposalFindMany,
     };
   }
 
@@ -120,6 +128,33 @@ describe("own proposals", () => {
     await expect(
       service.updateOwnProposal(guest, "proposal-id", "PIZZA"),
     ).rejects.toThrow("OPTION_ALREADY_EXISTS");
+    expect(proposalUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses a copy of the guest's own pending idea, whatever its case", async () => {
+    const { service, proposalCreate, proposalFindMany } = createGuestProposalService(
+      ["Pizza"],
+      ["Idea 4"],
+    );
+
+    await expect(service.createProposal(guest, "  idea 4 ")).rejects.toThrow(
+      "PROPOSAL_ALREADY_EXISTS",
+    );
+    expect(proposalCreate).not.toHaveBeenCalled();
+    // Only the guest's own ideas are compared, so other guests' hidden ideas cannot be probed.
+    expect(proposalFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ participantId: guest.id }),
+      }),
+    );
+  });
+
+  it("refuses to edit an idea into a copy of another pending idea", async () => {
+    const { service, proposalUpdateMany } = createGuestProposalService([], ["Idea 4"]);
+
+    await expect(
+      service.updateOwnProposal(guest, "proposal-id", "IDEA 4"),
+    ).rejects.toThrow("PROPOSAL_ALREADY_EXISTS");
     expect(proposalUpdateMany).not.toHaveBeenCalled();
   });
 
@@ -152,7 +187,11 @@ describe("own proposals", () => {
     expect(roomUpdate).not.toHaveBeenCalled();
   });
 
-  function createReviewService(proposalLabel: string, existingLabels: string[]) {
+  function createReviewService(
+    proposalLabel: string,
+    existingLabels: string[],
+    otherPending: Array<{ id: string; label: string }> = [],
+  ) {
     const optionCreate = vi.fn().mockResolvedValue({});
     const tx = {
       $queryRaw: vi.fn().mockResolvedValue([
@@ -164,6 +203,8 @@ describe("own proposals", () => {
       proposal: {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         findUniqueOrThrow: vi.fn().mockResolvedValue({ label: proposalLabel }),
+        findMany: vi.fn().mockResolvedValue(otherPending),
+        deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
         delete: vi.fn().mockResolvedValue({}),
       },
       option: {
@@ -213,6 +254,23 @@ describe("own proposals", () => {
     );
     expect(optionCreate).not.toHaveBeenCalled();
     expect(tx.proposal.delete).not.toHaveBeenCalled();
+  });
+
+  it("removes other guests' copies of an idea when the host adds it", async () => {
+    const { service, tx } = createReviewService(
+      "Karaoke",
+      ["One", "Two"],
+      [
+        { id: "copy-id", label: "  karaoke " },
+        { id: "other-id", label: "Bowling" },
+      ],
+    );
+
+    await service.reviewProposal(host, "proposal-id", "accept");
+
+    expect(tx.proposal.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ["copy-id"] } },
+    });
   });
 
   it("accepts the latest proposal label after atomically claiming it", async () => {

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Room" ADD COLUMN     "spinDurationMs" INTEGER NOT NULL DEFAULT 20000;

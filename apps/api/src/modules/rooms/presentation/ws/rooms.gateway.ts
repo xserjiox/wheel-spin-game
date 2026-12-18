@@ -10,6 +10,7 @@ import {
 } from "@nestjs/websockets";
 import type { Participant } from "@prisma/client";
 import type { Server, Socket } from "socket.io";
+import { ZodError } from "zod";
 import {
   optionChanceSchema,
   optionRemoveSchema,
@@ -25,6 +26,7 @@ import {
   type PublicRoomState,
   roomCodeSchema,
   selectionModeSchema,
+  spinDurationSchema,
   spinSchema,
   titleSchema,
 } from "../../contracts/room.contracts";
@@ -142,6 +144,17 @@ export class RoomsGateway
     return this.mutate(client, "room.updateSelectionMode", async (participant) => {
       const { selectionMode } = selectionModeSchema.parse(body);
       await this.rooms.updateSelectionMode(participant, selectionMode);
+    });
+  }
+
+  @SubscribeMessage("room.updateSpinDuration")
+  async updateSpinDuration(
+    @ConnectedSocket() client: RoomSocket,
+    @MessageBody() body: unknown,
+  ) {
+    return this.mutate(client, "room.updateSpinDuration", async (participant) => {
+      const { durationMs } = spinDurationSchema.parse(body);
+      await this.rooms.updateSpinDuration(participant, durationMs);
     });
   }
 
@@ -421,6 +434,8 @@ export class RoomsGateway
     try {
       return { ok: true, ...(await action()) };
     } catch (error) {
+      // A rejected payload (an empty or invisible name, a bad duration) gets the same code as HTTP.
+      if (error instanceof ZodError) return { ok: false, error: "INVALID_INPUT" };
       const message =
         typeof error === "object" &&
         error !== null &&

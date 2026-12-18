@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   INTEREST_FEATURES,
   type InterestFeature,
@@ -10,11 +10,17 @@ import { featureLabelKeys } from "./feature-labels";
 
 const THANKS_VISIBLE_MS = 2_500;
 
-// A small corner card rather than a dialog: the host can ignore it and keep spinning.
+// A small card under the wheel rather than a dialog: the host can ignore it and keep spinning.
 export function MissingFeatureSurvey({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const titleId = useId();
+  const cardRef = useRef<HTMLElement>(null);
   const [answered, setAnswered] = useState(false);
+
+  // Shown right after a result closes; scrolls only if the card is out of sight.
+  useEffect(() => {
+    cardRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }, []);
 
   useEffect(() => {
     if (!answered) return;
@@ -29,7 +35,7 @@ export function MissingFeatureSurvey({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <aside className="feature-survey" aria-labelledby={titleId}>
+    <aside className="feature-survey" aria-labelledby={titleId} ref={cardRef}>
       <button
         className="modal-close"
         type="button"

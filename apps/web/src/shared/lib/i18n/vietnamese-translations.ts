@@ -10,9 +10,9 @@ export const vi = {
   roomSaved: "Đã lưu phòng trên thiết bị này",
   clearDeviceData: "Xóa dữ liệu trên thiết bị này",
   clearDeviceDataCopy:
-    "Xóa lối tắt phòng, mẫu vòng quay và tùy chọn ngôn ngữ. Các phiên phòng đang hoạt động sẽ không bị xóa.",
+    "Xóa lối tắt phòng, mẫu vòng quay, tùy chọn ngôn ngữ, cài đặt âm thanh và câu trả lời khảo sát. Các phiên phòng đang hoạt động sẽ không bị xóa.",
   clearDeviceDataConfirm:
-    "Xóa lối tắt phòng, mẫu vòng quay và tùy chọn ngôn ngữ khỏi thiết bị này?",
+    "Xóa lối tắt phòng, mẫu vòng quay, tùy chọn ngôn ngữ, cài đặt âm thanh và câu trả lời khảo sát khỏi thiết bị này?",
   dataControls: "Dữ liệu của bạn",
   dataControlsCopy:
     "Tải xuống hoặc xóa dữ liệu gắn với danh tính hiện tại của bạn trong phòng.",
@@ -370,4 +370,12 @@ export const vi = {
   errorOptionExists: "Lựa chọn này đã có trên vòng quay",
   pageNotFound: "Không tìm thấy trang",
   errorBlankField: "Trường này không thể chỉ chứa dấu cách",
+  errorProposalExists: "Ý tưởng này đang chờ chủ phòng duyệt",
+  errorTemplateNameTaken: "Đã có mẫu trùng tên này",
+  spinCanceledNotice: "Chủ phòng đã hủy lượt quay",
+  ownDataDeletedNotice: "Dữ liệu của bạn đã được xóa khỏi phòng",
+  roomDeletedNotice: "Phòng và toàn bộ dữ liệu đã được xóa",
+  waitingNewRound: "Đang chờ chủ phòng bắt đầu vòng mới",
+  acceptIdeaNamed: 'Thêm "{idea}" vào vòng quay',
+  rejectIdeaNamed: 'Từ chối "{idea}"',
 };
