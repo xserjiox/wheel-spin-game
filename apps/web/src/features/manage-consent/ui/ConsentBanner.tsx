@@ -6,6 +6,9 @@ import { useConsent } from "../model/ConsentContext";
 type ConsentCopy = {
   title: string;
   description: string;
+  // Phones show this and "more" instead of the title, the full text and the policy links.
+  shortDescription: string;
+  more: string;
   allow: string;
   reject: string;
   manage: string;
@@ -30,6 +33,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "Lựa chọn quyền riêng tư của bạn",
     description:
       "Khi được bạn cho phép, Google Analytics giúp chúng tôi hiểu về lượt truy cập và việc sử dụng tính năng. Chúng tôi không tải công cụ này trước khi bạn đồng ý.",
+    shortDescription:
+      "Cho phép đếm lượt truy cập và việc dùng tính năng bằng Google Analytics? Công cụ này không tải trước khi bạn đồng ý.",
+    more: "Chi tiết",
     allow: "Cho phép phân tích",
     reject: "Từ chối",
     manage: "Quản lý tùy chọn",
@@ -54,6 +60,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "Pilihan privasi anda",
     description:
       "Dengan kebenaran anda, Google Analytics membantu kami memahami lawatan dan penggunaan ciri. Kami tidak memuatkannya sebelum anda bersetuju.",
+    shortDescription:
+      "Boleh kami kira lawatan dan penggunaan ciri dengan Google Analytics? Ia tidak dimuatkan sebelum anda bersetuju.",
+    more: "Butiran",
     allow: "Benarkan analitik",
     reject: "Tolak",
     manage: "Urus pilihan",
@@ -78,6 +87,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "Your privacy choices",
     description:
       "With your permission, Google Analytics helps us understand visits and feature use. We do not load it before you agree.",
+    shortDescription:
+      "Can we count visits and feature use with Google Analytics? It does not load before you agree.",
+    more: "Details",
     allow: "Allow analytics",
     reject: "Reject",
     manage: "Manage preferences",
@@ -102,6 +114,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "Ваш выбор конфиденциальности",
     description:
       "С вашего разрешения Google Analytics помогает нам понимать посещаемость и использование функций. До согласия он не загружается.",
+    shortDescription:
+      "Можно считать посещения и действия через Google Analytics? До согласия он не загружается.",
+    more: "Подробнее",
     allow: "Разрешить аналитику",
     reject: "Отклонить",
     manage: "Настроить",
@@ -126,6 +141,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "Ваш вибір конфіденційності",
     description:
       "З вашого дозволу Google Analytics допомагає нам розуміти відвідування та використання функцій. До згоди він не завантажується.",
+    shortDescription:
+      "Можна рахувати відвідування й дії через Google Analytics? До згоди він не завантажується.",
+    more: "Докладніше",
     allow: "Дозволити аналітику",
     reject: "Відхилити",
     manage: "Налаштувати",
@@ -150,6 +168,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "Deine Datenschutzauswahl",
     description:
       "Mit deiner Einwilligung hilft uns Google Analytics, Besuche und Funktionsnutzung zu verstehen. Vorher wird es nicht geladen.",
+    shortDescription:
+      "Dürfen wir Besuche und Nutzung mit Google Analytics zählen? Vor deiner Zustimmung wird es nicht geladen.",
+    more: "Mehr dazu",
     allow: "Analytics erlauben",
     reject: "Ablehnen",
     manage: "Einstellungen",
@@ -175,6 +196,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "你的隐私选择",
     description:
       "经你同意，Google Analytics 可帮助我们了解访问量和功能使用情况。未经同意不会加载。",
+    shortDescription:
+      "可以用 Google Analytics 统计访问量和功能使用情况吗？未经同意不会加载。",
+    more: "了解详情",
     allow: "允许分析",
     reject: "拒绝",
     manage: "管理偏好",
@@ -198,6 +222,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "Tus opciones de privacidad",
     description:
       "Con tu permiso, Google Analytics nos ayuda a conocer las visitas y el uso de las funciones. No se carga antes de que aceptes.",
+    shortDescription:
+      "¿Podemos contar visitas y uso de funciones con Google Analytics? No se carga antes de que aceptes.",
+    more: "Más información",
     allow: "Permitir analítica",
     reject: "Rechazar",
     manage: "Administrar preferencias",
@@ -223,6 +250,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "Suas escolhas de privacidade",
     description:
       "Com a sua permissão, o Google Analytics nos ajuda a entender as visitas e o uso dos recursos. Ele não é carregado antes do seu consentimento.",
+    shortDescription:
+      "Podemos contar visitas e uso de recursos com o Google Analytics? Ele não é carregado antes do seu consentimento.",
+    more: "Saiba mais",
     allow: "Permitir análise",
     reject: "Recusar",
     manage: "Gerenciar preferências",
@@ -247,6 +277,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "プライバシーの選択",
     description:
       "許可いただいた場合、Google Analyticsを使って訪問数や機能の利用状況を把握します。同意前に読み込まれることはありません。",
+    shortDescription:
+      "Google Analyticsで訪問数と機能の利用状況を集計してもよいですか？同意前に読み込まれることはありません。",
+    more: "詳しく見る",
     allow: "分析を許可",
     reject: "拒否",
     manage: "設定を管理",
@@ -271,6 +304,9 @@ const copy: Record<Locale, ConsentCopy> = {
     title: "你的私隱選擇",
     description:
       "經你同意後，Google Analytics 可協助我們了解瀏覽量和功能使用情況。我們不會在你同意前載入它。",
+    shortDescription:
+      "可以用 Google Analytics 統計瀏覽量和功能使用情況嗎？未經同意不會載入。",
+    more: "了解詳情",
     allow: "允許分析",
     reject: "拒絕",
     manage: "管理偏好",
@@ -311,11 +347,12 @@ export function ConsentBanner() {
   useEffect(() => {
     if (!preferencesOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && choice) closePreferences();
+      // Closing without a choice allows nothing: the banner simply comes back.
+      if (event.key === "Escape") closePreferences();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [choice, closePreferences, preferencesOpen]);
+  }, [closePreferences, preferencesOpen]);
 
   if (!mounted) return null;
 
@@ -325,7 +362,15 @@ export function ConsentBanner() {
         <aside className="consent-banner" aria-labelledby="consent-title">
           <div className="consent-copy">
             <h2 id="consent-title">{text.title}</h2>
-            <p>{text.description}</p>
+            <p className="consent-full">{text.description}</p>
+            {/* On a phone the full window hid the whole create form. The details open the
+                preferences, which explain each category and link to both policies. */}
+            <p className="consent-short">
+              {text.shortDescription}{" "}
+              <button className="consent-more" type="button" onClick={openPreferences}>
+                {text.more}
+              </button>
+            </p>
             <nav aria-label={text.legalInformation}>
               <Link to="/privacy">{text.privacy}</Link>
               <Link to="/cookies">{text.cookies}</Link>
@@ -376,16 +421,14 @@ export function ConsentBanner() {
                 <p className="eyebrow">{text.privacyEyebrow}</p>
                 <h2 id="consent-settings-title">{text.settingsTitle}</h2>
               </div>
-              {choice !== null && (
-                <button
-                  className="consent-close"
-                  type="button"
-                  aria-label={text.close}
-                  onClick={closePreferences}
-                >
-                  ×
-                </button>
-              )}
+              <button
+                className="consent-close"
+                type="button"
+                aria-label={text.close}
+                onClick={closePreferences}
+              >
+                ×
+              </button>
             </header>
             <p className="consent-modal-description">{text.settingsDescription}</p>
 

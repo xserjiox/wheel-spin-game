@@ -1,6 +1,6 @@
 import type { Locale } from "./locale";
 
-// Texts for the invitation, the guest button and the save prompt (December 2026).
+// Texts for the invitation, the guest button, the save prompt and the home form (December 2026).
 // Only characters people can type on their own keyboard layout.
 const en = {
   inviteShareText: 'Join my wheel "{title}" on GatherWheel',
@@ -9,6 +9,9 @@ const en = {
   inviteAction: "Invite",
   guestCtaAction: "Create your own wheel",
   guestCtaHint: "Free, no sign-up",
+  moreSettings: "More settings",
+  moreSettingsHint: "Title, options, password",
+  continueRoom: "Continue",
 };
 
 type GrowthKey = keyof typeof en;
@@ -22,6 +25,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "Пригласить",
     guestCtaAction: "Создать своё колесо",
     guestCtaHint: "Бесплатно, без регистрации",
+    moreSettings: "Ещё настройки",
+    moreSettingsHint: "Название, варианты, пароль",
+    continueRoom: "Продолжить",
   },
   uk: {
     inviteShareText: 'Заходьте в моє колесо "{title}" на GatherWheel',
@@ -30,6 +36,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "Запросити",
     guestCtaAction: "Створити своє колесо",
     guestCtaHint: "Безкоштовно, без реєстрації",
+    moreSettings: "Більше налаштувань",
+    moreSettingsHint: "Назва, варіанти, пароль",
+    continueRoom: "Продовжити",
   },
   de: {
     inviteShareText: 'Macht mit bei meinem Glücksrad "{title}" auf GatherWheel',
@@ -38,6 +47,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "Einladen",
     guestCtaAction: "Eigenes Glücksrad erstellen",
     guestCtaHint: "Kostenlos, ohne Anmeldung",
+    moreSettings: "Weitere Einstellungen",
+    moreSettingsHint: "Titel, Optionen, Passwort",
+    continueRoom: "Weiter",
   },
   zh: {
     inviteShareText: "来 GatherWheel 一起转我的转盘“{title}”",
@@ -46,6 +58,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "邀请",
     guestCtaAction: "创建你自己的转盘",
     guestCtaHint: "免费，无需注册",
+    moreSettings: "更多设置",
+    moreSettingsHint: "标题、选项、密码",
+    continueRoom: "继续",
   },
   "zh-Hant": {
     inviteShareText: "來 GatherWheel 一起轉我的轉盤「{title}」",
@@ -54,6 +69,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "邀請",
     guestCtaAction: "建立你自己的轉盤",
     guestCtaHint: "免費，免註冊",
+    moreSettings: "更多設定",
+    moreSettingsHint: "標題、選項、密碼",
+    continueRoom: "繼續",
   },
   es: {
     inviteShareText: 'Únete a mi ruleta "{title}" en GatherWheel',
@@ -62,6 +80,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "Invitar",
     guestCtaAction: "Crea tu propia ruleta",
     guestCtaHint: "Gratis, sin registro",
+    moreSettings: "Más opciones",
+    moreSettingsHint: "Título, opciones, contraseña",
+    continueRoom: "Continuar",
   },
   pt: {
     inviteShareText: 'Entre na minha roleta "{title}" no GatherWheel',
@@ -70,6 +91,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "Convidar",
     guestCtaAction: "Crie sua própria roleta",
     guestCtaHint: "Grátis, sem cadastro",
+    moreSettings: "Mais opções",
+    moreSettingsHint: "Título, opções, senha",
+    continueRoom: "Continuar",
   },
   ja: {
     inviteShareText: "GatherWheelでルーレット「{title}」を一緒に回そう",
@@ -78,6 +102,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "招待する",
     guestCtaAction: "自分のルーレットを作る",
     guestCtaHint: "無料、登録不要",
+    moreSettings: "その他の設定",
+    moreSettingsHint: "タイトル、候補、パスワード",
+    continueRoom: "続ける",
   },
   vi: {
     inviteShareText: 'Vào vòng quay "{title}" của mình trên GatherWheel nhé',
@@ -86,6 +113,9 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "Mời",
     guestCtaAction: "Tạo vòng quay của riêng bạn",
     guestCtaHint: "Miễn phí, không cần đăng ký",
+    moreSettings: "Thêm cài đặt",
+    moreSettingsHint: "Tiêu đề, lựa chọn, mật khẩu",
+    continueRoom: "Tiếp tục",
   },
   ms: {
     inviteShareText: 'Sertai roda saya "{title}" di GatherWheel',
@@ -95,5 +125,8 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     inviteAction: "Jemput",
     guestCtaAction: "Cipta roda anda sendiri",
     guestCtaHint: "Percuma, tanpa pendaftaran",
+    moreSettings: "Tetapan lain",
+    moreSettingsHint: "Tajuk, pilihan, kata laluan",
+    continueRoom: "Teruskan",
   },
 };
