@@ -29,7 +29,11 @@ import type {
   PublicRoomState,
 } from "../contracts/room.contracts";
 import { assignAvailableName, normalizeDisplayName } from "../domain/name-policy";
-import { uniqueOptionLabels } from "../domain/option-labels";
+import {
+  cleanOptionLabel,
+  optionLabelKey,
+  uniqueOptionLabels,
+} from "../domain/option-labels";
 import {
   assignStartingWheelExperiment,
   type StartingWheelExperiment,
@@ -42,6 +46,7 @@ import {
   type WeightedOption,
   normalizeChanceWeights,
   redistributeChanceWeights,
+  scaleSetAsideWeights,
   selectWeightedIndex,
 } from "../domain/wheel-engine";
 
@@ -175,11 +180,28 @@ export class RoomsService {
     throw new BadRequestException("Не удалось создать код комнаты");
   }
 
-  async meta(code: string): Promise<{
+  // Codes are matched exactly first. A code typed in another case still finds its room,
+  // as long as exactly one room matches; older codes mix upper and lower case.
+  async resolveCode(code: string): Promise<string> {
+    const exact = await this.prisma.room.findUnique({
+      where: { code },
+      select: { code: true },
+    });
+    if (exact) return exact.code;
+    const matches = await this.prisma.room.findMany({
+      where: { code: { equals: code, mode: "insensitive" } },
+      select: { code: true },
+      take: 2,
+    });
+    return matches.length === 1 ? matches[0].code : code;
+  }
+
+  async meta(rawCode: string): Promise<{
     code: string;
     title: string;
     requiresPassword: boolean;
   }> {
+    const code = await this.resolveCode(rawCode);
     const room = await this.prisma.room.findUnique({
       where: { code },
       select: {
@@ -591,13 +613,15 @@ export class RoomsService {
     });
   }
 
-  async addOption(participant: SessionParticipant, label: string): Promise<void> {
+  async addOption(participant: SessionParticipant, rawLabel: string): Promise<void> {
     this.assertHost(participant);
+    const label = cleanOptionLabel(rawLabel);
     await this.assertEditable(participant.roomId);
     await this.prisma.$transaction(async (tx) => {
       await this.lockRoom(tx, participant.roomId, RoomStatus.LOBBY);
       const count = await tx.option.count({ where: { roomId: participant.roomId } });
       if (count >= MAX_OPTIONS) throw new BadRequestException("Достигнут лимит слотов");
+      await this.assertNewOptionLabel(tx, participant.roomId, label);
       const option = await tx.option.create({
         data: { roomId: participant.roomId, label, position: count },
         select: { id: true },
@@ -659,13 +683,13 @@ export class RoomsService {
         throw new NotFoundException("Слот не найден");
       }
 
-      let distribution: Array<{ id: string; weight: number }>;
+      const before = options.map((option) => ({
+        id: option.id,
+        weight: Number(option.weight),
+      }));
+      let distribution: WeightedOption[];
       try {
-        distribution = redistributeChanceWeights(
-          options.map((option) => ({ id: option.id, weight: Number(option.weight) })),
-          optionId,
-          chance,
-        );
+        distribution = redistributeChanceWeights(before, optionId, chance);
       } catch (error) {
         if (error instanceof RangeError) {
           throw new BadRequestException("CHANCE_OUT_OF_RANGE");
@@ -673,12 +697,14 @@ export class RoomsService {
         throw error;
       }
 
-      for (const option of distribution) {
-        await tx.option.update({
-          where: { id: option.id },
-          data: { weight: option.weight },
-        });
-      }
+      await this.saveOptionWeights(tx, distribution);
+      // The untouched slots keep their proportions, so set-aside slots scale with them.
+      await this.rescaleSetAsideWeights(
+        tx,
+        participant.roomId,
+        before.filter((option) => option.id !== optionId),
+        distribution,
+      );
       await tx.room.update({
         where: { id: participant.roomId },
         data: { version: { increment: 1 }, ...this.activityData() },
@@ -841,10 +867,12 @@ export class RoomsService {
         const count = await tx.option.count({ where: { roomId: participant.roomId } });
         if (count >= MAX_OPTIONS)
           throw new BadRequestException("Достигнут лимит слотов");
+        // The whole review rolls back, so the proposal stays pending for the host to reject.
+        await this.assertNewOptionLabel(tx, participant.roomId, proposal.label);
         const option = await tx.option.create({
           data: {
             roomId: participant.roomId,
-            label: proposal.label,
+            label: cleanOptionLabel(proposal.label),
             position: count,
           },
           select: { id: true },
@@ -1189,7 +1217,9 @@ export class RoomsService {
     roomId: string,
   ): Promise<void> {
     const options = await this.findActiveOptionWeights(tx, roomId);
-    await this.saveOptionWeights(tx, normalizeChanceWeights(options));
+    const distribution = normalizeChanceWeights(options);
+    await this.saveOptionWeights(tx, distribution);
+    await this.rescaleSetAsideWeights(tx, roomId, options, distribution);
   }
 
   private async giveNewOptionEqualChance(
@@ -1198,7 +1228,51 @@ export class RoomsService {
     optionId: string,
   ): Promise<void> {
     const options = await this.findActiveOptionWeights(tx, roomId);
-    await this.saveOptionWeights(tx, addOptionWithEqualChance(options, optionId));
+    const distribution = addOptionWithEqualChance(options, optionId);
+    await this.saveOptionWeights(tx, distribution);
+    await this.rescaleSetAsideWeights(
+      tx,
+      roomId,
+      options.filter((option) => option.id !== optionId),
+      distribution,
+    );
+  }
+
+  private async rescaleSetAsideWeights(
+    tx: Prisma.TransactionClient,
+    roomId: string,
+    reference: WeightedOption[],
+    distribution: WeightedOption[],
+  ): Promise<void> {
+    const setAside = await tx.option.findMany({
+      where: { roomId, excludedAt: { not: null } },
+      select: { id: true, weight: true },
+    });
+    if (!setAside.length) return;
+    const current = setAside.map((option) => ({
+      id: option.id,
+      weight: Number(option.weight),
+    }));
+    const scaled = scaleSetAsideWeights(current, reference, distribution);
+    await this.saveOptionWeights(
+      tx,
+      scaled.filter((option, index) => option.weight !== current[index].weight),
+    );
+  }
+
+  private async assertNewOptionLabel(
+    tx: Prisma.TransactionClient,
+    roomId: string,
+    label: string,
+  ): Promise<void> {
+    const key = optionLabelKey(label);
+    const options = await tx.option.findMany({
+      where: { roomId },
+      select: { label: true },
+    });
+    if (options.some((option) => optionLabelKey(option.label) === key)) {
+      throw new BadRequestException("OPTION_ALREADY_EXISTS");
+    }
   }
 
   private async findActiveOptionWeights(
@@ -1242,8 +1316,9 @@ export class RoomsService {
     return { lastActivityAt: now, expiresAt: new Date(now.getTime() + ROOM_TTL_MS) };
   }
 
+  // One case only, without look-alikes (0/O, 1/I), so a code can be read out and typed.
   private generateCode(): string {
-    const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     return Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join(
       "",
     );

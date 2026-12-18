@@ -53,7 +53,7 @@ export class RoomsController {
 
   @Get(":code/state")
   async state(@Param("code") rawCode: string, @Req() request: FastifyRequest) {
-    const code = parseRequest(roomCodeSchema, rawCode);
+    const code = await this.resolveCode(rawCode);
     const token = request.cookies[roomCookieName(code)] ?? null;
     const participant = await this.rooms.authenticate(code, token);
     return { state: await this.rooms.getState(code, participant) };
@@ -67,7 +67,8 @@ export class RoomsController {
     @Ip() ip: string,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const code = parseRequest(roomCodeSchema, rawCode);
+    // The limiter keys use the stored code, so other spellings share one budget.
+    const code = await this.resolveCode(rawCode);
     const input = parseRequest(joinRoomSchema, body);
     await this.withRateLimitHeader(reply, () =>
       this.limiter.assertJoinAllowed(ip, code),
@@ -131,10 +132,14 @@ export class RoomsController {
   }
 
   private async authenticateRequest(rawCode: string, request: FastifyRequest) {
-    const code = parseRequest(roomCodeSchema, rawCode);
+    const code = await this.resolveCode(rawCode);
     const token = request.cookies[roomCookieName(code)] ?? null;
     const participant = await this.rooms.authenticate(code, token);
     return { code, participant };
+  }
+
+  private async resolveCode(rawCode: string): Promise<string> {
+    return this.rooms.resolveCode(parseRequest(roomCodeSchema, rawCode));
   }
 
   private setSessionCookie(reply: FastifyReply, code: string, token: string): void {

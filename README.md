@@ -5,7 +5,9 @@ while guests join through an invite link and anonymously suggest new slots.
 
 ## MVP features
 
-- Rooms with a random eight-character code and an invite link
+- Rooms with a random eight-character code and an invite link; new codes use
+  uppercase letters and digits without look-alikes, and a code typed in another
+  case still opens its room
 - Optional password stored only as an Argon2id hash
 - Anonymous sessions without registration
 - Only the host can edit and spin the wheel
@@ -27,7 +29,7 @@ while guests join through an invite link and anonymously suggest new slots.
 - Up to 100 participants per room
 - Up to 100 slots
 - Up to 10 pending suggestions per guest
-- Spin duration from 1 to 300 seconds
+- Spin duration from 5 to 120 seconds
 - Host permissions are bound to a secure cookie in the browser that created the
   room
 

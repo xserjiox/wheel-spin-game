@@ -6,7 +6,10 @@ import {
 import { ParticipantRole, RoomStatus } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import { RoomsService } from "../src/modules/rooms/application/rooms.service";
-import { addOptionWithEqualChance } from "../src/modules/rooms/domain/wheel-engine";
+import {
+  addOptionWithEqualChance,
+  scaleSetAsideWeights,
+} from "../src/modules/rooms/domain/wheel-engine";
 import type { PrismaService } from "../src/shared/database/prisma.service";
 import { SessionService } from "../src/shared/security/session.service";
 
@@ -24,7 +27,16 @@ const activeOptions = Array.from({ length: 5 }, (_, index) => ({
   weight: 1,
 }));
 
-function createPrisma(options = activeOptions) {
+type OptionQuery = {
+  where?: { excludedAt?: unknown };
+  select?: { label?: boolean };
+};
+
+function createPrisma(
+  options = activeOptions,
+  setAside: Array<{ id: string; weight: number }> = [],
+  labels: string[] = options.map((option) => `Label ${option.id}`),
+) {
   const optionUpdate = vi.fn().mockResolvedValue({});
   const roomUpdate = vi.fn().mockResolvedValue({});
   const transaction = {
@@ -36,7 +48,14 @@ function createPrisma(options = activeOptions) {
     option: {
       count: vi.fn().mockResolvedValue(options.length - 1),
       create: vi.fn().mockResolvedValue({ id: options.at(-1)?.id }),
-      findMany: vi.fn().mockResolvedValue(options),
+      // Answers the three option queries the service makes: labels, set-aside, active.
+      findMany: vi.fn(({ where, select }: OptionQuery = {}) => {
+        if (select?.label) return Promise.resolve(labels.map((label) => ({ label })));
+        if (where?.excludedAt !== null && typeof where?.excludedAt === "object") {
+          return Promise.resolve(setAside);
+        }
+        return Promise.resolve(options);
+      }),
       update: optionUpdate,
       updateMany: vi.fn().mockResolvedValue({ count: options.length }),
     },
@@ -113,6 +132,68 @@ describe("option chances", () => {
   });
 });
 
+describe("set-aside slots in no-repeat mode", () => {
+  it("scale with the untouched slots when the host changes a chance", async () => {
+    // Seven slots in play with equal weights, one slot set aside after it won.
+    const options = Array.from({ length: 7 }, (_, index) => ({
+      id: `option-${index + 1}`,
+      weight: 1,
+    }));
+    const { prisma, optionUpdate } = createPrisma(options, [
+      { id: "set-aside", weight: 1 },
+    ]);
+
+    await new RoomsService(prisma, new SessionService()).updateOptionChance(
+      host,
+      "option-1",
+      50,
+    );
+
+    // The six untouched slots went from 1 to about 8.33 each, so the set-aside slot follows.
+    expect(optionUpdate).toHaveBeenCalledWith({
+      where: { id: "set-aside" },
+      data: { weight: 8.33 },
+    });
+  });
+
+  it("come back with the same share as the slots they were equal to", () => {
+    const before = [
+      { id: "a", weight: 1 },
+      { id: "b", weight: 1 },
+    ];
+    const after = [
+      { id: "target", weight: 50 },
+      { id: "a", weight: 25 },
+      { id: "b", weight: 25 },
+    ];
+
+    expect(scaleSetAsideWeights([{ id: "rested", weight: 1 }], before, after)).toEqual([
+      { id: "rested", weight: 25 },
+    ]);
+  });
+
+  it("never drop below the smallest stored weight", () => {
+    expect(
+      scaleSetAsideWeights(
+        [{ id: "rested", weight: 0.01 }],
+        [{ id: "a", weight: 100 }],
+        [{ id: "a", weight: 1 }],
+      ),
+    ).toEqual([{ id: "rested", weight: 0.01 }]);
+  });
+
+  it("stay as they are when nothing was rescaled", () => {
+    const setAside = [{ id: "rested", weight: 7 }];
+    expect(
+      scaleSetAsideWeights(
+        setAside,
+        [{ id: "a", weight: 3 }],
+        [{ id: "a", weight: 3 }],
+      ),
+    ).toBe(setAside);
+  });
+});
+
 describe("equal chances for new and existing slots", () => {
   it("keeps an even wheel even when a slot is added", () => {
     // Weights left behind by an earlier normalization, plus the fresh slot.
@@ -167,6 +248,35 @@ describe("equal chances for new and existing slots", () => {
     expect(optionUpdate.mock.calls.map(([input]) => input.data.weight)).toEqual([
       1, 1, 1, 1, 1,
     ]);
+  });
+
+  it("refuses a slot that only differs in case or spacing from an existing one", async () => {
+    const options = [
+      { id: "option-1", weight: 1 },
+      { id: "option-2", weight: 1 },
+      { id: "option-3", weight: 1 },
+    ];
+    const { prisma, transaction } = createPrisma(options, [], ["Anna", "Boris"]);
+
+    await expect(
+      new RoomsService(prisma, new SessionService()).addOption(host, "  aNNa "),
+    ).rejects.toThrow("OPTION_ALREADY_EXISTS");
+    expect(transaction.option.create).not.toHaveBeenCalled();
+  });
+
+  it("stores a new slot with collapsed spacing", async () => {
+    const { prisma, transaction } = createPrisma();
+
+    await new RoomsService(prisma, new SessionService()).addOption(
+      host,
+      " Pizza   bar ",
+    );
+
+    expect(transaction.option.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ label: "Pizza bar" }),
+      }),
+    );
   });
 
   it("lets only the host make every chance equal", async () => {

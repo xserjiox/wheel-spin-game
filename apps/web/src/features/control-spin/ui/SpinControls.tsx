@@ -1,8 +1,11 @@
 import { useId } from "react";
 import { useI18n } from "@/shared/lib/i18n";
+import {
+  isValidSpinDuration,
+  MAX_DURATION_SECONDS,
+  MIN_DURATION_SECONDS,
+} from "../model/spin-duration";
 
-const MIN_DURATION_SECONDS = 5;
-const MAX_DURATION_SECONDS = 120;
 const PRESET_DURATIONS = [10, 20, 30];
 
 export function SpinControls({
@@ -24,12 +27,7 @@ export function SpinControls({
 }) {
   const { t } = useI18n();
   const durationHintId = useId();
-  const durationSeconds = Number(duration);
-  const durationIsValid =
-    /^\d+$/.test(duration) &&
-    Number.isInteger(durationSeconds) &&
-    durationSeconds >= MIN_DURATION_SECONDS &&
-    durationSeconds <= MAX_DURATION_SECONDS;
+  const durationIsValid = isValidSpinDuration(duration);
 
   return (
     <>

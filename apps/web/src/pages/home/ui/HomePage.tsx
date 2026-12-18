@@ -69,11 +69,19 @@ export function HomePage() {
   const [openingCode, setOpeningCode] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  // The title the setup filled in last; a refresh replaces it only while it is unchanged.
+  const autoTitle = useRef(localizedDefaultTitle);
   const applyWheelSetup = useCallback(
-    (selection: WheelSetupSelection | null) => {
+    (selection: WheelSetupSelection | null, { refresh = false } = {}) => {
       setTemplateOptions(selection?.options ?? null);
       setSelectionMode(selection?.selectionMode ?? "REPEAT");
-      setTitle(selection?.roomTitle ?? localizedDefaultTitle);
+      const nextTitle = selection?.roomTitle ?? localizedDefaultTitle;
+      const previousAutoTitle = autoTitle.current;
+      autoTitle.current = nextTitle;
+      // A new language or a renamed template keeps a title the person typed.
+      setTitle((current) =>
+        !refresh || current === previousAutoTitle ? nextTitle : current,
+      );
     },
     [localizedDefaultTitle],
   );
@@ -88,6 +96,11 @@ export function HomePage() {
 
   const submitCreate = async (event: FormEvent) => {
     event.preventDefault();
+    // The browser accepts spaces in a required field, but the server trims them away.
+    if (!hostName.trim() || !title.trim()) {
+      setError(t("errorBlankField"));
+      return;
+    }
     setBusy(true);
     setError("");
     const roomPassword = passwordEnabled ? password : "";

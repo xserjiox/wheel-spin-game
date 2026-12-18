@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   getWheelPresetCategoryLabel,
   getWheelPresets,
@@ -15,7 +15,11 @@ type SetupView = "quick" | "scenarios" | "templates";
 export function WheelTemplatePicker({
   onTemplateChange,
 }: {
-  onTemplateChange: (selection: WheelSetupSelection | null) => void;
+  // refresh: the same choice again, for a new language or a renamed template.
+  onTemplateChange: (
+    selection: WheelSetupSelection | null,
+    options?: { refresh?: boolean },
+  ) => void;
 }) {
   const { templates, rename, remove } = useWheelTemplates();
   const { locale, t } = useI18n();
@@ -28,23 +32,32 @@ export function WheelTemplatePicker({
   } | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [name, setName] = useState("");
+  // The choice applied last, to tell a new pick from a refresh of the same choice
+  // after the language or the saved templates change.
+  const appliedSelection = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected) {
+      appliedSelection.current = null;
+      return;
+    }
+    const key = `${selected.source}:${selected.id}`;
+    const refresh = appliedSelection.current === key;
+    appliedSelection.current = key;
 
     if (selected.source === "preset") {
       const preset = presets.find((candidate) => candidate.id === selected.id);
-      if (preset) onTemplateChange(toPresetSelection(preset));
+      if (preset) onTemplateChange(toPresetSelection(preset), { refresh });
       return;
     }
 
     const template = templates.find((candidate) => candidate.id === selected.id);
     if (template) {
-      onTemplateChange(toTemplateSelection(template));
+      onTemplateChange(toTemplateSelection(template), { refresh });
     } else {
       setSelected(null);
       setRenamingId(null);
-      onTemplateChange(null);
+      onTemplateChange(null, { refresh: true });
     }
   }, [onTemplateChange, presets, selected, templates]);
 

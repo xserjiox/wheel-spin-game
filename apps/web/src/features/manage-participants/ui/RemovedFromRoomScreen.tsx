@@ -27,7 +27,10 @@ export function RemovedFromRoomScreen({
         <span className="brand-mark" aria-hidden="true">
           ×
         </span>
-        <p className="eyebrow">{t("removedFromRoom")}</p>
+        <p className="eyebrow">
+          {/* Nobody removed the person when the whole room was deleted. */}
+          {reason === "room-deleted" ? t("unavailable") : t("removedFromRoom")}
+        </p>
         <h1>{title}</h1>
         <p>{copy}</p>
         <button className="primary-button centered-button" onClick={onHome}>

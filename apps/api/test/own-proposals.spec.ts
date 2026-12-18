@@ -14,6 +14,11 @@ const guest = {
   sessionHash: "guest-session",
 };
 
+type OptionQuery = {
+  where?: { excludedAt?: unknown };
+  select?: { label?: boolean };
+};
+
 const host = {
   ...guest,
   id: "host-id",
@@ -92,7 +97,7 @@ describe("own proposals", () => {
     expect(roomUpdate).not.toHaveBeenCalled();
   });
 
-  it("accepts the latest proposal label after atomically claiming it", async () => {
+  function createReviewService(proposalLabel: string, existingLabels: string[]) {
     const optionCreate = vi.fn().mockResolvedValue({});
     const tx = {
       $queryRaw: vi.fn().mockResolvedValue([
@@ -103,17 +108,25 @@ describe("own proposals", () => {
       ]),
       proposal: {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-        findUniqueOrThrow: vi.fn().mockResolvedValue({ label: "Latest label" }),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ label: proposalLabel }),
         delete: vi.fn().mockResolvedValue({}),
       },
       option: {
         count: vi.fn().mockResolvedValue(2),
         create: optionCreate,
-        findMany: vi.fn().mockResolvedValue([
-          { id: "one", weight: 1 },
-          { id: "two", weight: 1 },
-          { id: "three", weight: 1 },
-        ]),
+        findMany: vi.fn(({ where, select }: OptionQuery = {}) => {
+          if (select?.label) {
+            return Promise.resolve(existingLabels.map((label) => ({ label })));
+          }
+          if (where?.excludedAt !== null && typeof where?.excludedAt === "object") {
+            return Promise.resolve([]);
+          }
+          return Promise.resolve([
+            { id: "one", weight: 1 },
+            { id: "two", weight: 1 },
+            { id: "three", weight: 1 },
+          ]);
+        }),
         update: vi.fn().mockResolvedValue({}),
       },
       room: { update: vi.fn().mockResolvedValue({}) },
@@ -127,7 +140,31 @@ describe("own proposals", () => {
       },
       $transaction: vi.fn(async (operation) => operation(tx)),
     } as unknown as PrismaService;
-    const service = new RoomsService(prisma, new SessionService());
+    return {
+      service: new RoomsService(prisma, new SessionService()),
+      tx,
+      optionCreate,
+    };
+  }
+
+  it("refuses to accept an idea that is already on the wheel", async () => {
+    const { service, tx, optionCreate } = createReviewService("pizza", [
+      "Pizza",
+      "Sushi",
+    ]);
+
+    await expect(service.reviewProposal(host, "proposal-id", "accept")).rejects.toThrow(
+      "OPTION_ALREADY_EXISTS",
+    );
+    expect(optionCreate).not.toHaveBeenCalled();
+    expect(tx.proposal.delete).not.toHaveBeenCalled();
+  });
+
+  it("accepts the latest proposal label after atomically claiming it", async () => {
+    const { service, tx, optionCreate } = createReviewService("Latest label", [
+      "One",
+      "Two",
+    ]);
 
     await service.reviewProposal(host, "proposal-id", "accept");
 

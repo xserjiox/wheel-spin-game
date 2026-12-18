@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { getWheelColorIndexes } from "@/entities/room";
 import { getWheelPresets } from "@/entities/wheel-template";
 import { translateError, useI18n } from "@/shared/lib/i18n";
 import {
@@ -64,6 +65,14 @@ export function CustomizeWheelStep({
   const { options, duplicates, wheelPositions } = useMemo(
     () => reviewOptions(rows.map((row) => row.value)),
     [rows],
+  );
+  // The dots use the colours these options will get on the wheel.
+  const previewColors = useMemo(
+    () =>
+      getWheelColorIndexes(
+        options.map((_, position) => ({ id: String(position), position })),
+      ),
+    [options],
   );
   const suggestNoRepeats = options.length >= NO_REPEAT_SUGGESTION_THRESHOLD;
   const sampleNames = t("sampleNames").split("\n");
@@ -234,7 +243,7 @@ export function CustomizeWheelStep({
                 data-row={row.id}
               >
                 <span
-                  className={`option-color ${position === null ? "is-empty" : `color-${position % 7}`}`}
+                  className={`option-color ${position === null ? "is-empty" : `color-${previewColors.get(String(position))}`}`}
                   aria-hidden="true"
                 />
                 <span className="option-field-input">

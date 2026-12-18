@@ -21,6 +21,11 @@ export function JoinRoomPage({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    // The browser accepts spaces in a required field, but the server trims them away.
+    if (!name.trim()) {
+      setError(t("errorBlankField"));
+      return;
+    }
     setBusy(true);
     setError("");
     try {

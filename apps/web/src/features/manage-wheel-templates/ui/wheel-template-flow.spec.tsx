@@ -48,6 +48,7 @@ describe("wheel template flow", () => {
         options: ["Pizza", "Sushi"],
         selectionMode: "REPEAT",
       }),
+      { refresh: false },
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
@@ -56,6 +57,11 @@ describe("wheel template flow", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save name" }));
     expect(screen.getByRole("button", { name: /Dinner 2 choices/ })).toBeTruthy();
+    // Renaming the chosen template re-applies it as a refresh, which keeps a typed title.
+    expect(onTemplateChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: "Dinner" }),
+      { refresh: true },
+    );
 
     vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -79,6 +85,7 @@ describe("wheel template flow", () => {
         roomTitle: "Icebreaker questions",
         selectionMode: "ELIMINATION",
       }),
+      { refresh: false },
     );
   });
 });

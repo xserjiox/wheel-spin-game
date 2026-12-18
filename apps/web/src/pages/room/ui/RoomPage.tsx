@@ -14,6 +14,7 @@ import {
   getOptionChanceMaximum,
   getOptionProbability,
   getOptionWeight,
+  getWheelColorIndexes,
   MIN_OPTION_CHANCE,
   type Option,
   type RoomState,
@@ -23,7 +24,7 @@ import {
 import { trackAnalyticsEvent } from "@/shared/lib/analytics";
 import { readSavedRooms, removeSavedRoom, saveRoom } from "@/entities/saved-room";
 import { LanguageSwitcher } from "@/features/change-language";
-import { SpinControls } from "@/features/control-spin";
+import { isValidSpinDuration, SpinControls } from "@/features/control-spin";
 import {
   CustomizeWheelStep,
   type CustomizeWheelResult,
@@ -55,6 +56,16 @@ import { RoomSettings } from "./RoomSettings";
 
 type Tab = "options" | "proposals" | "participants" | "history" | "settings";
 
+// Russian and Ukrainian use a separate form for 2–4 (and 22–24…): «2 участника».
+function participantCountKey(
+  count: number,
+  localeTag: string,
+): "participant" | "participantsFew" | "participants" {
+  const form = new Intl.PluralRules(localeTag).select(count);
+  if (form === "one") return "participant";
+  return form === "few" ? "participantsFew" : "participants";
+}
+
 export function RoomPage({
   code,
   initialState,
@@ -68,7 +79,7 @@ export function RoomPage({
   onInviteClosed?: () => void;
   onExit: () => void;
 }) {
-  const { t } = useI18n();
+  const { localeTag, t } = useI18n();
   const { state, connected, error, clearError, canceledSpinId, exitReason, command } =
     useRoom(code, initialState);
   const [tab, setTab] = useState<Tab>("options");
@@ -97,6 +108,9 @@ export function RoomPage({
     () => state.options.filter((option) => !option.excluded),
     [state.options],
   );
+  const durationIsValid = isValidSpinDuration(duration);
+  // In no-repeat mode the wheel can run out of choices while the list still has them.
+  const roundFinished = state.options.length >= 2 && availableOptions.length < 2;
 
   useEffect(() => {
     if (isSaved) saveRoom(window.localStorage, state);
@@ -113,25 +127,30 @@ export function RoomPage({
   const statusText = useMemo(() => {
     if (!connected) return t("reconnecting");
     if (isSpinning) return t("wheelSpinning");
+    if (availableOptions.length < 2) {
+      if (!isHost) return t("waitingHost");
+      return roundFinished ? t("errorNeedAvailableOptions") : t("addTwo");
+    }
     return state.canSpin ? t("ready") : t("waitingHost");
-  }, [connected, isSpinning, state.canSpin, t]);
+  }, [
+    availableOptions.length,
+    connected,
+    isHost,
+    isSpinning,
+    roundFinished,
+    state.canSpin,
+    t,
+  ]);
 
   if (exitReason) {
     return <RemovedFromRoomScreen reason={exitReason} onHome={onExit} />;
   }
 
   const run = async () => {
-    const durationSeconds = Number(duration);
-    if (
-      !Number.isInteger(durationSeconds) ||
-      durationSeconds < 5 ||
-      durationSeconds > 120
-    ) {
-      return;
-    }
+    if (!durationIsValid) return;
     const result = await command("spin.start", {
       requestId: crypto.randomUUID(),
-      durationMs: durationSeconds * 1_000,
+      durationMs: Number(duration) * 1_000,
     });
     if (result.ok) trackAnalyticsEvent("spin_start");
   };
@@ -206,7 +225,7 @@ export function RoomPage({
         <div className="room-summary">
           <span className={`connection-dot ${connected ? "online" : ""}`} />
           <span className="participant-count">
-            {t(state.participantCount === 1 ? "participant" : "participants", {
+            {t(participantCountKey(state.participantCount, localeTag), {
               count: state.participantCount,
             })}
           </span>
@@ -218,7 +237,9 @@ export function RoomPage({
         <div className="room-actions">
           <LanguageSwitcher />
           <span className="identity-pill">
-            {state.displayName}
+            <span className="identity-name" title={state.displayName}>
+              {state.displayName}
+            </span>
             {(isHost || state.canSpin) && (
               <b>{isHost ? t("hostBadge") : t("spinnerBadge")}</b>
             )}
@@ -281,7 +302,11 @@ export function RoomPage({
             activeSpin={state.activeSpin}
             canceledSpinId={canceledSpinId}
             canSpin={
-              state.canSpin && connected && !isSpinning && availableOptions.length >= 2
+              state.canSpin &&
+              connected &&
+              !isSpinning &&
+              availableOptions.length >= 2 &&
+              durationIsValid
             }
             canControlSpin={state.canSpin}
             isHost={isHost}
@@ -492,6 +517,9 @@ function HostOptions({
   const [label, setLabel] = useState("");
   const availableOptions = state.options.filter((option) => !option.excluded);
   const excludedCount = state.options.length - availableOptions.length;
+  // The same colours as the wheel; a slot set aside keeps the colour of its place.
+  const wheelColors = getWheelColorIndexes(availableOptions);
+  const colorOf = (option: Option) => wheelColors.get(option.id) ?? option.position % 7;
   // Set-aside slots count too, so a restored slot comes back with an equal share.
   const chancesAreEqual = state.options.every(
     (option) => getOptionWeight(option) === getOptionWeight(state.options[0]),
@@ -608,7 +636,7 @@ function HostOptions({
         </button>
       )}
       <div className="options-list">
-        {state.options.map((option, index) => {
+        {state.options.map((option) => {
           const chance = option.excluded
             ? 0
             : getOptionProbability(option, availableOptions);
@@ -618,7 +646,7 @@ function HostOptions({
               className={`option-row ${option.excluded ? "excluded" : ""}`}
               key={option.id}
             >
-              <span className={`option-color color-${index % 7}`} />
+              <span className={`option-color color-${colorOf(option)}`} />
               <div className="option-main">
                 <div className="option-heading">
                   <span className="option-name">{option.label}</span>
@@ -662,7 +690,11 @@ function HostOptions({
           );
         })}
       </div>
-      {availableOptions.length < 2 && <p className="probability">{t("addTwo")}</p>}
+      {availableOptions.length < 2 && (
+        <p className="probability">
+          {state.options.length >= 2 ? t("errorNeedAvailableOptions") : t("addTwo")}
+        </p>
+      )}
       <div className="panel-divider" />
       <SpinControls
         duration={duration}

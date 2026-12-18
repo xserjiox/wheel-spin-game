@@ -27,4 +27,5 @@ export {
   MIN_OPTION_CHANCE,
   MIN_OPTION_WEIGHT,
 } from "./model/wheel-weights";
+export { getWheelColorIndexes } from "./model/wheel-colors";
 export { Wheel } from "./ui/Wheel";

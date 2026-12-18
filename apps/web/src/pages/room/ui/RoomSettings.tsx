@@ -28,6 +28,8 @@ export function RoomSettings({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    // An empty password removes protection on the server, which only the remove button may do.
+    if (!password) return;
     const result = await update(password);
     if ((result as { ok?: boolean }).ok) {
       setPassword("");
@@ -106,7 +108,10 @@ export function RoomSettings({
                   disabled={disabled}
                 />
               </label>
-              <button className="primary-button" disabled={disabled}>
+              <button
+                className="primary-button"
+                disabled={disabled || (!password && !saved)}
+              >
                 <span>
                   {saved
                     ? t("saved")

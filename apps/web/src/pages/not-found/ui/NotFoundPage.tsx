@@ -1,8 +1,16 @@
 import { useNavigate } from "react-router-dom";
+import { useI18n } from "@/shared/lib/i18n";
 import { UnavailableScreen } from "@/shared/ui/unavailable-screen";
 
-export function NotFoundPage({ message = "" }: { message?: string }) {
+export function NotFoundPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
 
-  return <UnavailableScreen message={message} onHome={() => navigate("/")} />;
+  return (
+    <UnavailableScreen
+      eyebrow="404"
+      title={t("pageNotFound")}
+      onHome={() => navigate("/")}
+    />
+  );
 }

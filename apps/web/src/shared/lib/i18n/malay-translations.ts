@@ -171,6 +171,7 @@ export const ms = {
   copyFailed: "Pautan tidak dapat disalin",
   participant: "{count} peserta",
   participants: "{count} peserta",
+  participantsFew: "{count} peserta",
   people: "Ahli",
   roomMembers: "AHLI BILIK",
   membersTitle: "Peserta",
@@ -371,4 +372,7 @@ export const ms = {
   errorSpinPermissionRequired: "Hanya ketua boleh memulakan roda",
   errorCannotChangeHostSpinPermission:
     "Hos sentiasa mempunyai kebenaran untuk memutar roda",
+  errorOptionExists: "Pilihan ini sudah ada pada roda",
+  pageNotFound: "Halaman tidak ditemui",
+  errorBlankField: "Medan ini tidak boleh mengandungi ruang sahaja",
 };

@@ -151,6 +151,39 @@ export function addOptionWithEqualChance(
   return redistributeChanceWeights(options, newOptionId, 100 / options.length);
 }
 
+// Stored weights have two decimals (Decimal(7, 2)) and must stay positive to be spun.
+const MIN_STORED_WEIGHT = 0.01;
+const MAX_STORED_WEIGHT = 99_999.99;
+
+// Set-aside slots in no-repeat mode keep their weight from before they won. When the
+// active slots are rescaled (a chance edit, a new slot, a normalization), set-aside
+// slots follow by the same factor, so a returning slot gets back the share it had.
+// The factor comes from the reference slots: the ones whose proportions the change kept.
+export function scaleSetAsideWeights(
+  setAside: WeightedOption[],
+  reference: WeightedOption[],
+  after: WeightedOption[],
+): WeightedOption[] {
+  const afterById = new Map(after.map((option) => [option.id, option.weight]));
+  const kept = reference.filter((option) => afterById.has(option.id));
+  const beforeTotal = kept.reduce((total, option) => total + option.weight, 0);
+  const afterTotal = kept.reduce(
+    (total, option) => total + afterById.get(option.id)!,
+    0,
+  );
+  if (!(beforeTotal > 0) || !(afterTotal > 0)) return setAside;
+
+  const factor = afterTotal / beforeTotal;
+  if (!Number.isFinite(factor) || Math.abs(factor - 1) < 1e-9) return setAside;
+  return setAside.map((option) => ({
+    id: option.id,
+    weight: Math.min(
+      MAX_STORED_WEIGHT,
+      Math.max(MIN_STORED_WEIGHT, Math.round(option.weight * factor * 100) / 100),
+    ),
+  }));
+}
+
 function toWeightUnits(weight: number): number {
   if (!Number.isFinite(weight) || weight <= 0) {
     throw new RangeError("Option weights must be positive finite numbers");

@@ -93,7 +93,9 @@ export class RoomsGateway
   @SubscribeMessage("room.join")
   async join(@ConnectedSocket() client: RoomSocket, @MessageBody() body: unknown) {
     return this.safe(async () => {
-      const code = roomCodeSchema.parse((body as { code?: unknown })?.code);
+      const code = await this.rooms.resolveCode(
+        roomCodeSchema.parse((body as { code?: unknown })?.code),
+      );
       await this.limiter.assertSocketJoinAllowed(client.handshake.address, code);
       const token = this.sessions.readCookie(
         client.handshake.headers.cookie,

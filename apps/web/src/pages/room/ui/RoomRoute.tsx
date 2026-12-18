@@ -11,6 +11,7 @@ import {
 import { removeSavedRoom } from "@/entities/saved-room";
 import { ApiRequestError } from "@/shared/api/http";
 import { trackAnalyticsEvent } from "@/shared/lib/analytics";
+import { roomPath } from "@/shared/lib/router";
 import { LoadingScreen } from "@/shared/ui/loading-screen";
 import { UnavailableScreen } from "@/shared/ui/unavailable-screen";
 import { JoinRoomPage } from "./JoinRoomPage";
@@ -91,9 +92,12 @@ export function RoomRoute() {
           if (!cancelled) setView({ kind: "join", meta });
         } catch (error) {
           if (!cancelled) {
+            // A malformed code in the address simply names no room.
+            const invalidCode =
+              error instanceof ApiRequestError && error.status === 400;
             setView({
               kind: "missing",
-              message: error instanceof Error ? error.message : "",
+              message: error instanceof Error && !invalidCode ? error.message : "",
             });
           }
         }
@@ -105,6 +109,28 @@ export function RoomRoute() {
     };
   }, [code, initialRoomState]);
 
+  // A code typed in another case still opens the room; the address then shows the stored code,
+  // so saved rooms and later visits use one spelling.
+  const canonicalCode =
+    view.kind === "room"
+      ? view.state.code
+      : view.kind === "join"
+        ? view.meta.code
+        : null;
+  useEffect(() => {
+    if (!canonicalCode || canonicalCode === code) return;
+    navigate(`${roomPath(canonicalCode)}${location.search}`, {
+      replace: true,
+      state:
+        view.kind === "room"
+          ? ({
+              ...navigationState,
+              initialRoomState: view.state,
+            } satisfies RoomNavigationState)
+          : navigationState,
+    });
+  }, [canonicalCode, code, location.search, navigate, navigationState, view]);
+
   const goHome = () => navigate("/");
   // Clearing the flag keeps a page reload from opening the invitation again.
   const clearInviteFlag = useCallback(() => {
@@ -115,6 +141,7 @@ export function RoomRoute() {
   }, [location.pathname, location.search, navigate, navigationState]);
 
   if (view.kind === "loading") return <LoadingScreen />;
+  if (canonicalCode && canonicalCode !== code) return <LoadingScreen />;
   if (view.kind === "missing") {
     return <UnavailableScreen message={view.message} onHome={goHome} />;
   }

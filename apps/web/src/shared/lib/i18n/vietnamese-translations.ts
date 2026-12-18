@@ -167,6 +167,7 @@ export const vi = {
   copyFailed: "Không thể sao chép liên kết",
   participant: "{count} người tham gia",
   participants: "{count} người tham gia",
+  participantsFew: "{count} người tham gia",
   people: "Mọi người",
   roomMembers: "THÀNH VIÊN PHÒNG",
   membersTitle: "Người tham gia",
@@ -366,4 +367,7 @@ export const vi = {
   errorCannotRemoveHost: "Không thể mời chủ phòng ra",
   errorSpinPermissionRequired: "Chỉ người dẫn mới có thể khởi động vòng quay",
   errorCannotChangeHostSpinPermission: "Chủ phòng luôn có quyền quay vòng quay",
+  errorOptionExists: "Lựa chọn này đã có trên vòng quay",
+  pageNotFound: "Không tìm thấy trang",
+  errorBlankField: "Trường này không thể chỉ chứa dấu cách",
 };

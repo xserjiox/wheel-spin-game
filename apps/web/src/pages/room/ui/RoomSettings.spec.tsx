@@ -24,6 +24,44 @@ vi.mock("@/entities/saved-room", () => ({
   removeSavedRoom: vi.fn(),
 }));
 
+describe("RoomSettings password", () => {
+  afterEach(cleanup);
+
+  it("never sends an empty password, which would remove protection", () => {
+    const update = vi.fn().mockResolvedValue({ ok: true });
+    render(
+      <I18nProvider initialLocale="en">
+        <RoomSettings
+          code="Locked12"
+          isHost
+          hasPassword
+          disabled={false}
+          update={update}
+          onExit={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    const changeButton = screen.getByRole("button", {
+      name: /Change password/,
+    }) as HTMLButtonElement;
+    expect(changeButton.disabled).toBe(true);
+    fireEvent.submit(changeButton.closest("form")!);
+    expect(update).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("New password"), {
+      target: { value: "secret" },
+    });
+    expect(changeButton.disabled).toBe(false);
+    fireEvent.click(changeButton);
+    expect(update).toHaveBeenCalledWith("secret");
+
+    // Removing protection stays an explicit action.
+    fireEvent.click(screen.getByRole("button", { name: "Remove password" }));
+    expect(update).toHaveBeenLastCalledWith("");
+  });
+});
+
 describe("RoomSettings data deletion", () => {
   beforeEach(() => {
     window.localStorage.clear();

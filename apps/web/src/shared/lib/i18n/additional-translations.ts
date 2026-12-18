@@ -168,6 +168,7 @@ const es = {
   copyFailed: "No se pudo copiar el enlace",
   participant: "{count} participante",
   participants: "{count} participantes",
+  participantsFew: "{count} participantes",
   people: "Personas",
   roomMembers: "MIEMBROS DE LA SALA",
   membersTitle: "Participantes",
@@ -369,6 +370,9 @@ const es = {
   errorSpinPermissionRequired: "Solo un líder puede iniciar la ruleta",
   errorCannotChangeHostSpinPermission:
     "El anfitrión siempre tiene permiso para girar la ruleta",
+  errorOptionExists: "Esta opción ya está en la ruleta",
+  pageNotFound: "Página no encontrada",
+  errorBlankField: "Este campo no puede contener solo espacios",
 };
 
 const pt = {
@@ -540,6 +544,7 @@ const pt = {
   copyFailed: "Não foi possível copiar o link",
   participant: "{count} participante",
   participants: "{count} participantes",
+  participantsFew: "{count} participantes",
   people: "Pessoas",
   roomMembers: "MEMBROS DA SALA",
   membersTitle: "Participantes",
@@ -742,6 +747,9 @@ const pt = {
   errorSpinPermissionRequired: "Somente um líder pode iniciar a roleta",
   errorCannotChangeHostSpinPermission:
     "O anfitrião sempre tem permissão para girar a roleta",
+  errorOptionExists: "Esta opção já está na roleta",
+  pageNotFound: "Página não encontrada",
+  errorBlankField: "Este campo não pode conter apenas espaços",
 };
 
 const ja = {
@@ -910,6 +918,7 @@ const ja = {
   copyFailed: "リンクをコピーできませんでした",
   participant: "参加者{count}人",
   participants: "参加者{count}人",
+  participantsFew: "参加者{count}人",
   people: "参加者",
   roomMembers: "ルームのメンバー",
   membersTitle: "参加者",
@@ -1108,6 +1117,9 @@ const ja = {
   errorSpinPermissionRequired: "ルーレットを開始できるのはリーダーだけです",
   errorCannotChangeHostSpinPermission:
     "ホストには常にルーレットを開始する権限があります",
+  errorOptionExists: "この項目はすでにルーレットにあります",
+  pageNotFound: "ページが見つかりません",
+  errorBlankField: "空白だけでは入力できません",
 };
 
 const zhHant = {
@@ -1265,6 +1277,7 @@ const zhHant = {
   copyFailed: "無法複製連結",
   participant: "{count} 位參與者",
   participants: "{count} 位參與者",
+  participantsFew: "{count} 位參與者",
   people: "參與者",
   roomMembers: "房間成員",
   membersTitle: "參與者",
@@ -1456,6 +1469,9 @@ const zhHant = {
   errorCannotRemoveHost: "無法移除主持人",
   errorSpinPermissionRequired: "只有帶領者可以啟動轉盤",
   errorCannotChangeHostSpinPermission: "主持人始終擁有轉動轉盤的權限",
+  errorOptionExists: "轉盤上已有這個選項",
+  pageNotFound: "找不到頁面",
+  errorBlankField: "此欄位不能只包含空格",
 };
 
 export const additionalDictionaries = { es, pt, ja, zhHant };

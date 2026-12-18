@@ -1001,6 +1001,11 @@ input::placeholder {
   text-align: left;
 }
 
+/* This form has no row gap to pull the hint back from, so it keeps the label's spacing. */
+.proposal-form .privacy-input-hint {
+  margin-top: 7px;
+}
+
 .saved-rooms-panel {
   align-content: start;
 }
@@ -1411,7 +1416,15 @@ input::placeholder {
   border-radius: 999px;
 }
 
+.identity-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .identity-pill b {
+  flex-shrink: 0;
   padding: 2px 5px;
   background: var(--purple);
   border-radius: 3px;
@@ -1560,9 +1573,10 @@ input::placeholder {
   text-wrap: balance;
 }
 
+/* Room for the 38px edit button and its 8px gap on both sides keeps the title centred. */
 .editable-room-title {
   position: relative;
-  width: min(calc(100% - 48px), 620px);
+  width: min(calc(100% - 92px), 620px);
   margin: 0 auto;
 }
 
@@ -1720,7 +1734,8 @@ input::placeholder {
 }
 
 .wheel-sound-toggle input,
-.password-toggle input {
+.password-toggle input,
+.consent-option-toggle input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1750,17 +1765,20 @@ input::placeholder {
 }
 
 .wheel-sound-toggle input:checked + .sound-toggle-track,
-.password-toggle input:checked + .sound-toggle-track {
+.password-toggle input:checked + .sound-toggle-track,
+.consent-option-toggle input:checked + .sound-toggle-track {
   background: var(--acid);
 }
 
 .wheel-sound-toggle input:checked + .sound-toggle-track > span,
-.password-toggle input:checked + .sound-toggle-track > span {
+.password-toggle input:checked + .sound-toggle-track > span,
+.consent-option-toggle input:checked + .sound-toggle-track > span {
   transform: translateX(14px);
 }
 
 .wheel-sound-toggle input:focus-visible + .sound-toggle-track,
-.password-toggle input:focus-visible + .sound-toggle-track {
+.password-toggle input:focus-visible + .sound-toggle-track,
+.consent-option-toggle input:focus-visible + .sound-toggle-track {
   outline: 2px solid var(--purple);
   outline-offset: 2px;
 }
@@ -4155,9 +4173,10 @@ input::placeholder {
   text-underline-offset: 3px;
 }
 
+/* Above page widgets (20–25) but below dialogs (30+), so their backdrop covers it. */
 .consent-settings-button {
   position: fixed;
-  z-index: 45;
+  z-index: 28;
   bottom: max(14px, env(safe-area-inset-bottom));
   left: 14px;
   min-height: 44px;
@@ -4239,10 +4258,7 @@ input::placeholder {
   font-weight: 800;
 }
 
-.consent-option input {
-  width: 44px;
-  height: 24px;
-  accent-color: var(--purple);
+.consent-option-toggle {
   cursor: pointer;
 }
 

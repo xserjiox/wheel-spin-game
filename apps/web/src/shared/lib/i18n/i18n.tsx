@@ -423,6 +423,7 @@ const en = {
   copyFailed: "Could not copy the link",
   participant: "{count} participant",
   participants: "{count} participants",
+  participantsFew: "{count} participants",
   people: "People",
   roomMembers: "ROOM MEMBERS",
   membersTitle: "Participants",
@@ -622,6 +623,9 @@ const en = {
   errorSpinPermissionRequired: "Only a leader can start the wheel",
   errorCannotChangeHostSpinPermission:
     "The host always has permission to spin the wheel",
+  errorOptionExists: "This choice is already on the wheel",
+  pageNotFound: "Page not found",
+  errorBlankField: "This field can't contain only spaces",
 } as const;
 
 type TranslationKey = keyof typeof en;
@@ -699,7 +703,7 @@ const ru: Dictionary = {
   defaultTitle: "Кому повезёт?",
   savedSlots: "Сохранённые слоты",
   defaultSlots: "Стандартные слоты",
-  slotCount: "{count} слотов",
+  slotCount: "Вариантов: {count}",
   templatesLocalHint: "Шаблоны хранятся только в этом браузере.",
   renameTemplate: "Переименовать",
   deleteTemplate: "Удалить",
@@ -743,13 +747,14 @@ const ru: Dictionary = {
   copyFailed: "Не удалось скопировать ссылку",
   participant: "{count} участник",
   participants: "{count} участников",
+  participantsFew: "{count} участника",
   people: "Участники",
   roomMembers: "УЧАСТНИКИ КОМНАТЫ",
   membersTitle: "Участники",
   onlineSummary: "{online} онлайн · всего {total}",
   online: "Онлайн",
   offline: "Не в сети",
-  hostBadge: "HOST",
+  hostBadge: "ХОСТ",
   spinnerBadge: "ВЕДУЩИЙ",
   grantSpin: "Назначить",
   revokeSpin: "Снять роль",
@@ -830,7 +835,7 @@ const ru: Dictionary = {
   titleLabel: "Название колеса",
   editTitle: "Изменить название колеса",
   hostLead: "Добавляйте варианты и запускайте одно вращение для всех.",
-  guestLead: "Предлагайте идеи — host решит, что попадёт на колесо.",
+  guestLead: "Предлагайте идеи — хост решит, что попадёт на колесо.",
   roomSections: "Разделы комнаты",
   slots: "Слоты",
   propose: "Предложить",
@@ -928,12 +933,12 @@ const ru: Dictionary = {
   errorInvalidSession: "Сессия комнаты недействительна",
   errorSlotLimit: "Достигнут лимит слотов",
   errorSlotMissing: "Слот не найден",
-  errorHostAdd: "Host может добавить слот напрямую",
+  errorHostAdd: "Хост может добавить вариант напрямую",
   errorProposalLimit: "У вас уже 10 предложений на рассмотрении",
   errorProposalHandled: "Предложение уже обработано",
   errorAlreadySpinning: "Колесо уже вращается",
   errorNeedTwoSlots: "Добавьте хотя бы два слота",
-  errorHostOnly: "Это действие доступно только host",
+  errorHostOnly: "Это действие доступно только хосту",
   errorWaitSpin: "Дождитесь окончания вращения",
   errorRateLimited: "Слишком много запросов. Повторите попытку чуть позже.",
   errorChanceOutOfRange:
@@ -943,6 +948,9 @@ const ru: Dictionary = {
   errorCannotRemoveHost: "Хоста нельзя удалить",
   errorSpinPermissionRequired: "Колесо может запускать только ведущий",
   errorCannotChangeHostSpinPermission: "У хоста всегда есть право вращать колесо",
+  errorOptionExists: "Такой вариант уже есть на колесе",
+  pageNotFound: "Страница не найдена",
+  errorBlankField: "Поле не может состоять только из пробелов",
 };
 
 const uk: Dictionary = {
@@ -1018,7 +1026,7 @@ const uk: Dictionary = {
   defaultTitle: "Кому пощастить?",
   savedSlots: "Збережені слоти",
   defaultSlots: "Стандартні слоти",
-  slotCount: "{count} слотів",
+  slotCount: "Варіантів: {count}",
   templatesLocalHint: "Шаблони зберігаються лише в цьому браузері.",
   renameTemplate: "Перейменувати",
   deleteTemplate: "Видалити",
@@ -1061,13 +1069,14 @@ const uk: Dictionary = {
   copyFailed: "Не вдалося скопіювати посилання",
   participant: "{count} учасник",
   participants: "{count} учасників",
+  participantsFew: "{count} учасники",
   people: "Учасники",
   roomMembers: "УЧАСНИКИ КІМНАТИ",
   membersTitle: "Учасники",
   onlineSummary: "{online} онлайн · усього {total}",
   online: "Онлайн",
   offline: "Не в мережі",
-  hostBadge: "HOST",
+  hostBadge: "ХОСТ",
   spinnerBadge: "ВЕДУЧИЙ",
   grantSpin: "Призначити",
   revokeSpin: "Зняти роль",
@@ -1260,6 +1269,9 @@ const uk: Dictionary = {
   errorCannotRemoveHost: "Хоста не можна видалити",
   errorSpinPermissionRequired: "Колесо може запускати лише ведучий",
   errorCannotChangeHostSpinPermission: "Хост завжди має право обертати колесо",
+  errorOptionExists: "Такий варіант уже є на колесі",
+  pageNotFound: "Сторінку не знайдено",
+  errorBlankField: "Поле не може складатися лише з пробілів",
 };
 
 const de: Dictionary = {
@@ -1379,6 +1391,7 @@ const de: Dictionary = {
   copyFailed: "Der Link konnte nicht kopiert werden",
   participant: "{count} Teilnehmer",
   participants: "{count} Teilnehmer",
+  participantsFew: "{count} Teilnehmer",
   people: "Personen",
   roomMembers: "RAUMMITGLIEDER",
   membersTitle: "Teilnehmer",
@@ -1578,6 +1591,9 @@ const de: Dictionary = {
   errorCannotRemoveHost: "Der Host kann nicht entfernt werden",
   errorSpinPermissionRequired: "Nur die Spielleitung kann das Rad starten",
   errorCannotChangeHostSpinPermission: "Der Host darf das Rad immer drehen",
+  errorOptionExists: "Diese Option ist bereits auf dem Rad",
+  pageNotFound: "Seite nicht gefunden",
+  errorBlankField: "Das Feld darf nicht nur aus Leerzeichen bestehen",
 };
 
 const zh: Dictionary = {
@@ -1691,6 +1707,7 @@ const zh: Dictionary = {
   copyFailed: "无法复制链接",
   participant: "{count} 位参与者",
   participants: "{count} 位参与者",
+  participantsFew: "{count} 位参与者",
   people: "参与者",
   roomMembers: "房间成员",
   membersTitle: "参与者",
@@ -1879,6 +1896,9 @@ const zh: Dictionary = {
   errorCannotRemoveHost: "无法移除主持人",
   errorSpinPermissionRequired: "只有主持人可以启动转盘",
   errorCannotChangeHostSpinPermission: "房主始终拥有转动转盘的权限",
+  errorOptionExists: "转盘上已有这个选项",
+  pageNotFound: "找不到页面",
+  errorBlankField: "此字段不能只包含空格",
 };
 
 const dictionaries: Record<Locale, Dictionary> = {
@@ -2054,6 +2074,7 @@ const errorKeys: Record<string, TranslationKey> = {
   REQUEST_FAILED: "requestFailed",
   INVALID_INPUT: "errorInvalidInput",
   NO_ROOM_CONNECTION: "noConnection",
+  OPTION_ALREADY_EXISTS: "errorOptionExists",
   RATE_LIMIT_EXCEEDED: "errorRateLimited",
   CHANCE_OUT_OF_RANGE: "errorChanceOutOfRange",
   PROPOSAL_NOT_PENDING: "errorProposalHandled",
