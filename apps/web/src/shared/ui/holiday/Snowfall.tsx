@@ -13,7 +13,7 @@ const FRAME_MS = 1000 / 30;
 // is far cheaper than tracing every flake again.
 function createSprite(flake: Flake, ratio: number): HTMLCanvasElement | null {
   const sprite = document.createElement("canvas");
-  const padding = flake.crystal ? 5 : 3;
+  const padding = flake.crystal ? 5 : 6;
   const side = Math.ceil((flake.size * 2 + padding) * ratio);
   sprite.width = side;
   sprite.height = side;
@@ -27,11 +27,12 @@ function createSprite(flake: Flake, ratio: number): HTMLCanvasElement | null {
   } else {
     context.beginPath();
     context.arc(center, center, flake.size, 0, Math.PI * 2);
+    // A soft shadow instead of an outline: the dot shows on light paper without
+    // turning into a ring. Canvas shadows ignore the scale, hence the ratio.
+    context.shadowColor = "rgba(29, 33, 27, 0.45)";
+    context.shadowBlur = 3 * ratio;
     context.fillStyle = "#ffffff";
     context.fill();
-    context.lineWidth = 1;
-    context.strokeStyle = "rgba(29, 33, 27, 0.22)";
-    context.stroke();
   }
   return sprite;
 }

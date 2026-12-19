@@ -1,12 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
-import {
-  INTEREST_FEATURES,
-  type InterestFeature,
-  trackAnalyticsEvent,
-} from "@/shared/lib/analytics";
+import { type SurveyAnswer, trackAnalyticsEvent } from "@/shared/lib/analytics";
 import { useI18n } from "@/shared/lib/i18n";
-import { noteInterest } from "../model/feedback-storage";
-import { featureLabelKeys } from "./feature-labels";
+import { noteInterest, SURVEY_VERSION } from "../model/feedback-storage";
+import { surveyAnswerOrder } from "../model/survey-answers";
+import { surveyAnswerLabelKeys } from "./feature-labels";
 
 const THANKS_VISIBLE_MS = 2_500;
 
@@ -16,6 +13,15 @@ export function MissingFeatureSurvey({ onClose }: { onClose: () => void }) {
   const titleId = useId();
   const cardRef = useRef<HTMLElement>(null);
   const [answered, setAnswered] = useState(false);
+  const [answers] = useState(() => surveyAnswerOrder());
+  const viewReported = useRef(false);
+
+  // Counted once per showing, so the share of people who answer can be worked out.
+  useEffect(() => {
+    if (viewReported.current) return;
+    viewReported.current = true;
+    trackAnalyticsEvent("survey_view", { survey_version: SURVEY_VERSION });
+  }, []);
 
   // Shown right after a result closes; scrolls only if the card is out of sight.
   useEffect(() => {
@@ -28,8 +34,8 @@ export function MissingFeatureSurvey({ onClose }: { onClose: () => void }) {
     return () => window.clearTimeout(timer);
   }, [answered, onClose]);
 
-  const answer = (feature: InterestFeature) => {
-    noteInterest(window.localStorage, feature);
+  const answer = (feature: SurveyAnswer) => {
+    if (feature !== "nothing_missing") noteInterest(window.localStorage, feature);
     trackAnalyticsEvent("feature_interest", { feature, placement: "survey" });
     setAnswered(true);
   };
@@ -52,9 +58,16 @@ export function MissingFeatureSurvey({ onClose }: { onClose: () => void }) {
           <>
             <p>{t("surveyCopy")}</p>
             <div className="feature-survey-options">
-              {INTEREST_FEATURES.map((feature) => (
-                <button key={feature} type="button" onClick={() => answer(feature)}>
-                  {t(featureLabelKeys[feature])}
+              {answers.map((feature) => (
+                <button
+                  key={feature}
+                  type="button"
+                  className={
+                    feature === "nothing_missing" ? "survey-nothing-missing" : undefined
+                  }
+                  onClick={() => answer(feature)}
+                >
+                  {t(surveyAnswerLabelKeys[feature])}
                 </button>
               ))}
             </div>

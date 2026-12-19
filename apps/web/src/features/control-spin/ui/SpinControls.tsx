@@ -6,7 +6,8 @@ import {
   MIN_DURATION_SECONDS,
 } from "../model/spin-duration";
 
-const PRESET_DURATIONS = [10, 20, 30];
+// A quicker and two longer choices around the 5 seconds every new room starts with.
+const PRESET_DURATIONS = [3, 10, 30];
 
 export function SpinControls({
   duration,

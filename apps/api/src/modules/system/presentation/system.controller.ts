@@ -183,11 +183,12 @@ export class SystemController {
       return this.sendPage("index.app.html", request, reply);
     }
 
-    const { title } = await this.rooms.meta(code);
+    const { title, locale } = await this.rooms.linkPreview(code);
     const origin = this.publicOrigin(request);
     const roomUrl = new URL(request.url.split("?")[0], `${origin}/`).toString();
     const document = renderRoomPreviewDocument(await this.page("index.app.html"), {
       roomTitle: title,
+      locale,
       roomUrl,
       imageUrl: `${origin}/gatherwheel-preview.jpg`,
     });
@@ -236,7 +237,7 @@ export class SystemController {
           "- Up to 100 participants per room; join by link, room code, or QR code.",
           "- Guests suggest options anonymously; the host approves them and controls the spin.",
           "- No-repeat mode for picking names in class; optional room password.",
-          "- Rooms expire after 7 days without activity.",
+          "- Rooms expire after 14 days without activity.",
           "",
           "## Typical uses",
           "- Classroom name picker shown on a projector",

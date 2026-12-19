@@ -161,7 +161,7 @@ describe("analytics consent application", () => {
 
     applyAnalyticsConsent(true);
     trackAnalyticsPageView("/r/SecretRoom123", "?utm_source=telegram&invite=yes");
-    trackAnalyticsEvent("room_create", { has_password: false, experiment: "B" });
+    trackAnalyticsEvent("room_create", { has_password: false, origin: "guest_cta" });
 
     const commands = (testAnalyticsWindow().dataLayer ?? []).map((command) =>
       Array.from(command as ArrayLike<unknown>),
@@ -183,7 +183,7 @@ describe("analytics consent application", () => {
     expect(commands).toContainEqual([
       "event",
       "room_create",
-      { has_password: false, experiment: "B", send_to: "G-TEST123" },
+      { has_password: false, origin: "guest_cta", send_to: "G-TEST123" },
     ]);
     expect(JSON.stringify(commands)).not.toContain("SecretRoom123");
   });
@@ -195,8 +195,14 @@ describe("analytics consent application", () => {
       track("feature_interest", { feature: "dark mode", placement: "survey" });
       // @ts-expect-error unknown sources are rejected
       track("feature_interest", { feature: "pro", placement: "email" });
-      // @ts-expect-error room_create needs the experiment group
+      // @ts-expect-error room_create needs the room origin
       track("room_create", { has_password: true });
+      // @ts-expect-error origins are a fixed list
+      track("room_create", { has_password: true, origin: "facebook" });
+      // @ts-expect-error share methods are a fixed list
+      track("share_room", { role: "host", method: "telegram" });
+      // @ts-expect-error the customize step reports a fixed quick set
+      track("customize_step", { action: "apply", quick_set: "Pizza, Sushi" });
     };
     expect(check).toBeTypeOf("function");
   });

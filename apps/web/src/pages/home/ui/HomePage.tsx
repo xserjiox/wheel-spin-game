@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   createRoom,
@@ -15,6 +15,7 @@ import {
   type WheelSetupSelection,
 } from "@/entities/wheel-template";
 import { LanguageSwitcher } from "@/features/change-language";
+import { isGuestCtaSearch } from "@/features/create-own-wheel";
 import { FEEDBACK_STORAGE_KEY } from "@/features/feature-interest";
 import { SavedRoomList } from "@/features/manage-saved-rooms";
 import { SnowToggleButton } from "@/features/toggle-snow";
@@ -39,9 +40,10 @@ type CreateInput = {
   hostName: string;
   title: string;
   password: string;
-  options?: string[];
-  starterWheels?: { standard: string[]; blank: string[] };
+  options: string[];
   selectionMode: WheelSelectionMode;
+  locale: Locale;
+  origin?: "guest_cta";
 };
 
 const localeLabels: Record<Locale, string> = {
@@ -83,6 +85,10 @@ export function HomePage() {
   const [hostName, setHostName] = useState("");
   const [title, setTitle] = useState(localizedDefaultTitle);
   const [passwordEnabled, setPasswordEnabled] = useState(false);
+  // On a phone the title, the wheel setup and the password wait behind "More settings";
+  // on wider screens they are always shown and the toggle is hidden by CSS.
+  const [moreSettingsOpen, setMoreSettingsOpen] = useState(false);
+  const moreSettingsId = useId();
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [templateOptions, setTemplateOptions] = useState<string[] | null>(null);
@@ -90,6 +96,9 @@ export function HomePage() {
   const [busy, setBusy] = useState(false);
   const [openingCode, setOpeningCode] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // A guest who pressed "Create your own wheel" in someone's room lands here with a marker.
+  // It is read once and only sent with the new room, never shown, so hydration is not affected.
+  const [fromGuestCta] = useState(() => isGuestCtaSearch(location.search));
 
   // The title the setup filled in last; a refresh replaces it only while it is unchanged.
   const autoTitle = useRef(localizedDefaultTitle);
@@ -145,22 +154,14 @@ export function HomePage() {
         hostName,
         title,
         password: roomPassword,
-        // Without a template the server picks one of the two starting wheels (A/B test).
-        ...(templateOptions
-          ? { options: templateOptions }
-          : {
-              starterWheels: {
-                standard: defaultRoomOptions,
-                blank: defaultRoomOptions.map((_, index) =>
-                  t("starterOptionLabel", { n: index + 1 }),
-                ),
-              },
-            }),
+        options: templateOptions ?? defaultRoomOptions,
         selectionMode,
+        locale,
+        ...(fromGuestCta ? { origin: "guest_cta" as const } : {}),
       } satisfies CreateInput);
       trackAnalyticsEvent("room_create", {
         has_password: roomPassword !== "",
-        experiment: result.experiment ?? "none",
+        origin: result.source ?? "unknown",
       });
       navigate(roomPath(result.code), {
         state: {
@@ -267,6 +268,27 @@ export function HomePage() {
         </div>
 
         <section className="entry-card" aria-label={t("join")}>
+          {/* Saved rooms are read after hydration, so this appears a moment after the form. */}
+          {mode === "create" && rooms[0] && (
+            <button
+              className="continue-room"
+              type="button"
+              disabled={openingCode !== null}
+              onClick={() => void openSavedRoom(rooms[0])}
+            >
+              <span className="continue-room-text">
+                <span>{t("continueRoom")}</span>
+                <strong>{rooms[0].title}</strong>
+              </span>
+              <svg
+                className="continue-room-arrow"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M5 12h13M13 6l6 6-6 6" />
+              </svg>
+            </button>
+          )}
           <div className="mode-switch">
             <button
               className={mode === "create" ? "active" : ""}
@@ -302,7 +324,13 @@ export function HomePage() {
           </div>
 
           {mode === "create" ? (
-            <form className="entry-form" onSubmit={submitCreate}>
+            <form
+              className="entry-form"
+              onSubmit={submitCreate}
+              // A hidden field the browser refuses (a cleared title, an empty password) is
+              // shown, so the person sees what to fix instead of a button that does nothing.
+              onInvalidCapture={() => setMoreSettingsOpen(true)}
+            >
               <div>
                 <p className="step-label">{t("newRoom")}</p>
                 <h2>{t("gatherFriends")}</h2>
@@ -319,41 +347,59 @@ export function HomePage() {
                 />
               </label>
               <p className="form-hint privacy-input-hint">{t("privacyInputHint")}</p>
-              <label>
-                {t("wheelTitle")}
-                <input
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  maxLength={60}
-                  required
-                />
-              </label>
-              <WheelTemplatePicker onTemplateChange={applyWheelSetup} />
-              {/* Hidden by default so browser password managers cannot fill it unnoticed. */}
-              <label className="password-toggle">
-                <input
-                  type="checkbox"
-                  checked={passwordEnabled}
-                  onChange={(event) => setPasswordEnabled(event.target.checked)}
-                />
-                <span className="sound-toggle-track" aria-hidden="true">
-                  <span />
+              <button
+                className="entry-more-toggle"
+                type="button"
+                aria-expanded={moreSettingsOpen}
+                aria-controls={moreSettingsId}
+                onClick={() => setMoreSettingsOpen((open) => !open)}
+              >
+                <span>
+                  <strong>{t("moreSettings")}</strong>
+                  <span>{t("moreSettingsHint")}</span>
                 </span>
-                <span>{t("passwordProtect")}</span>
-              </label>
-              {passwordEnabled && (
+                <span className="entry-more-chevron" aria-hidden="true" />
+              </button>
+              <div
+                id={moreSettingsId}
+                className={`entry-more ${moreSettingsOpen ? "open" : ""}`}
+              >
                 <label>
-                  {t("password")}
+                  {t("wheelTitle")}
                   <input
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    maxLength={72}
-                    type="password"
-                    autoComplete="off"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    maxLength={60}
                     required
                   />
                 </label>
-              )}
+                <WheelTemplatePicker onTemplateChange={applyWheelSetup} />
+                {/* Hidden by default so browser password managers cannot fill it unnoticed. */}
+                <label className="password-toggle">
+                  <input
+                    type="checkbox"
+                    checked={passwordEnabled}
+                    onChange={(event) => setPasswordEnabled(event.target.checked)}
+                  />
+                  <span className="sound-toggle-track" aria-hidden="true">
+                    <span />
+                  </span>
+                  <span>{t("passwordProtect")}</span>
+                </label>
+                {passwordEnabled && (
+                  <label>
+                    {t("password")}
+                    <input
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      maxLength={72}
+                      type="password"
+                      autoComplete="off"
+                      required
+                    />
+                  </label>
+                )}
+              </div>
               {error && (
                 <p className="form-error" role="alert">
                   {error}

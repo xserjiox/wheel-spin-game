@@ -295,6 +295,12 @@ export function calculateFinalRotation(input: {
   const targetMod = ((-winnerCenterDegrees % 360) + 360) % 360;
   const currentMod = ((input.currentRotation % 360) + 360) % 360;
   const alignment = (targetMod - currentMod + 360) % 360;
-  const turns = Math.max(5, Math.ceil((input.durationMs / 1000) * 0.65));
+  const seconds = input.durationMs / 1000;
+  // At least five full turns look lively, but a spin shorter than five seconds gets one turn
+  // per second: more would blur the slots at the start, where the wheel is fastest.
+  const turns = Math.max(
+    1,
+    Math.min(Math.max(5, Math.ceil(seconds * 0.65)), Math.floor(seconds)),
+  );
   return input.currentRotation + turns * 360 + alignment;
 }

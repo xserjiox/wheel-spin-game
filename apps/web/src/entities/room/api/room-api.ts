@@ -1,4 +1,5 @@
 import { apiRequest } from "@/shared/api/http";
+import type { RoomOrigin } from "@/shared/lib/analytics";
 import type { PersonalDataExport, RoomMeta, RoomState } from "../model/types";
 
 export function createRoom(input: {
@@ -6,14 +7,17 @@ export function createRoom(input: {
   title: string;
   password: string;
   options?: string[];
-  starterWheels?: { standard: string[]; blank: string[] };
   selectionMode?: "REPEAT" | "ELIMINATION";
+  // The site language, so a shared link previews in the host's language.
+  locale?: string;
+  // Present when the host came from the "Create your own wheel" button in a room.
+  origin?: "guest_cta";
 }) {
   return apiRequest<{
     code: string;
     state: RoomState;
-    // Starting-wheel A/B group; null when the room was created from a template.
-    experiment?: "A" | "B" | null;
+    // Where the room came from, decided by the server; missing on an older server.
+    source?: RoomOrigin;
   }>("/api/rooms", {
     method: "POST",
     body: JSON.stringify(input),

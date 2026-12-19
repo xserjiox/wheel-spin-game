@@ -1,10 +1,16 @@
 export {
   analyticsPageTitle,
   applyAnalyticsConsent,
+  type CustomizeQuickSet,
   INTEREST_FEATURES,
   type InterestFeature,
   type InterestPlacement,
   normalizeAnalyticsPath,
+  type RoomOrigin,
+  type ShareMethod,
+  SURVEY_ANSWERS,
+  type SupportPlacement,
+  type SurveyAnswer,
   trackAnalyticsEvent,
   trackAnalyticsPageView,
 } from "./analytics";

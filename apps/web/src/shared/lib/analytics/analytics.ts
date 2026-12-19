@@ -220,15 +220,26 @@ type JoinAnalyticsParameters = {
   entry_type: JoinEntryType;
   has_password: boolean;
 };
+type AnalyticsRole = "host" | "guest";
+export type ShareMethod = "copy_link" | "system_share" | "whatsapp";
 type ShareAnalyticsParameters = {
-  role: "host" | "guest";
-  method: "copy_link" | "system_share";
+  role: AnalyticsRole;
+  method: ShareMethod;
 };
+// Where a room came from, as the server decided it from room passes the browser already had.
+export type RoomOrigin =
+  "new" | "returning" | "returning_host" | "former_guest" | "guest_cta" | "unknown";
 type CreateAnalyticsParameters = {
   has_password: boolean;
-  // Starting-wheel A/B group assigned by the server; "none" for rooms created from a template.
-  experiment: "A" | "B" | "none";
+  origin: RoomOrigin;
 };
+// How a host left the "Make the wheel yours" step, and which quick set they tried last.
+export type CustomizeQuickSet = "names" | "food" | "yes_no" | "tasks" | "none";
+type CustomizeStepAnalyticsParameters = {
+  action: "apply" | "skip" | "close";
+  quick_set: CustomizeQuickSet;
+};
+type RoomSaveAnalyticsParameters = { role: AnalyticsRole };
 // Fixed lists only: interest in a planned feature is counted without any free text.
 export const INTEREST_FEATURES = [
   "saved_group",
@@ -237,14 +248,33 @@ export const INTEREST_FEATURES = [
   "projector_mode",
   "wheel_themes",
   "pro",
+  "slot_reels",
+  "one_second_spin",
 ] as const;
 export type InterestFeature = (typeof INTEREST_FEATURES)[number];
+// What the "What's missing?" survey offers (version 2): Pro is gone, slot machine reels and
+// one-second spins are new, and "nothing is missing" is always last, so a content host is counted too.
+export const SURVEY_ANSWERS = [
+  "saved_group",
+  "permanent_room",
+  "split_teams",
+  "projector_mode",
+  "wheel_themes",
+  "slot_reels",
+  "one_second_spin",
+  "nothing_missing",
+] as const;
+export type SurveyAnswer = (typeof SURVEY_ANSWERS)[number];
 // Not `source`: GA adds its own `source` parameter to events from UTM-tagged pages.
 export type InterestPlacement = "settings" | "history" | "after_spin" | "survey";
 type FeatureInterestParameters = {
-  feature: InterestFeature;
+  feature: InterestFeature | "nothing_missing";
   placement: InterestPlacement;
 };
+type SurveyViewParameters = { survey_version: number };
+// The "Support the project" check: a card after a few results, and a line in host settings.
+export type SupportPlacement = "after_spin" | "settings";
+type SupportParameters = { role: AnalyticsRole; placement: SupportPlacement };
 type ParameterlessAnalyticsEventName =
   | "spin_start"
   | "preset_select"
@@ -260,7 +290,12 @@ type AnalyticsEventName =
   | "room_join_failed"
   | "share_room"
   | "share_room_failed"
-  | "feature_interest";
+  | "feature_interest"
+  | "customize_step"
+  | "room_save"
+  | "survey_view"
+  | "support_view"
+  | "support_click";
 type AnalyticsEventParameters = Record<string, string | number | boolean>;
 
 export function trackAnalyticsEvent(eventName: ParameterlessAnalyticsEventName): void;
@@ -283,6 +318,22 @@ export function trackAnalyticsEvent(
 export function trackAnalyticsEvent(
   eventName: "feature_interest",
   parameters: FeatureInterestParameters,
+): void;
+export function trackAnalyticsEvent(
+  eventName: "customize_step",
+  parameters: CustomizeStepAnalyticsParameters,
+): void;
+export function trackAnalyticsEvent(
+  eventName: "room_save",
+  parameters: RoomSaveAnalyticsParameters,
+): void;
+export function trackAnalyticsEvent(
+  eventName: "survey_view",
+  parameters: SurveyViewParameters,
+): void;
+export function trackAnalyticsEvent(
+  eventName: "support_view" | "support_click",
+  parameters: SupportParameters,
 ): void;
 export function trackAnalyticsEvent(
   eventName: AnalyticsEventName,

@@ -19,7 +19,7 @@ while guests join through an invite link and anonymously suggest new slots.
 - Localized ready-made scenarios for friends, teams, and classrooms
 - Repeat and no-repeat rounds with host-controlled restore/reset actions
 - The 10 most recent spin results
-- Room expiration after 7 days of inactivity
+- Room expiration after 14 days of inactivity
 - Automatic pruning to the 10 most recent completed spins
 - Redis-backed request and WebSocket rate limits with expiring keys
 - A responsive, mobile-first interface based on the original prototype
@@ -29,7 +29,7 @@ while guests join through an invite link and anonymously suggest new slots.
 - Up to 100 participants per room
 - Up to 100 slots
 - Up to 10 pending suggestions per guest
-- Spin duration from 5 to 120 seconds
+- Spin duration from 3 to 120 seconds, 5 by default
 - Host permissions are bound to a secure cookie in the browser that created the
   room
 
@@ -149,18 +149,29 @@ checklist so the property matches the code and legal notices:
    and the product events `room_create`, `room_join_start`, `room_join`,
    `room_join_failed`, `spin_start`, `share_room`, `share_room_failed`,
    `preset_select`, `template_select`, `template_save`, `elimination_enable`,
-   `round_reset`, and `feature_interest`. Verify the fixed-category parameters
-   `has_password` and `experiment` (`A`, `B`, or `none`) on `room_create`,
-   `entry_type`, `has_password`, and `reason` on join events, `role` and
-   `method` on share events, and `feature` (`saved_group`, `permanent_room`,
-   `split_teams`, `projector_mode`, `pro`) and `placement` (`settings`, `history`,
-   `after_spin`, `survey`) on `feature_interest`; none may contain room
-   identifiers or user-provided content. Every event reports `/r/:room` instead
+   `round_reset`, `feature_interest`, `customize_step`, `room_save`, `survey_view`,
+   `support_view`, and `support_click`. Verify
+   the fixed-category parameters `has_password` and `origin` (`new`,
+   `returning`, `returning_host`, `former_guest`, `guest_cta`, `unknown`) on
+   `room_create`, `entry_type`, `has_password`, and `reason` on join events,
+   `role` and `method` (`copy_link`, `system_share`, `whatsapp`) on share
+   events, `feature` (`saved_group`, `permanent_room`, `split_teams`,
+   `projector_mode`, `wheel_themes`, `pro`, `slot_reels`,
+   `one_second_spin`, `nothing_missing`) and
+   `placement` (`settings`,
+   `history`, `after_spin`, `survey`) on `feature_interest`, `action`
+   (`apply`, `skip`, `close`) and `quick_set` (`names`, `food`, `yes_no`,
+   `tasks`, `none`) on `customize_step`, `role` on `room_save`, `survey_version` on
+   `survey_view`, and `role` and `placement` (`after_spin`, `settings`) on
+   `support_view` and `support_click`; none may
+   contain room identifiers or user-provided content. Every event reports `/r/:room` instead
    of the room URL; only `utm_*` campaign tags are kept from query strings.
 6. Mark `room_join` and `share_room` as key events. Use the recommended
    **Once per event** counting method, and register `entry_type`, `has_password`,
-   `reason`, `role`, `method`, `experiment`, `feature`, and `placement` as
-   event-scoped custom dimensions when these breakdowns are needed in reports.
+   `reason`, `role`, `method`, `origin`, `feature`, `placement`, `action`, and
+   `quick_set`, and `survey_version` as event-scoped custom dimensions when these breakdowns are
+   needed in reports. `experiment` belonged to the finished starting-wheel test
+   and is no longer sent.
 
 GatherWheel uses Basic Consent Mode: the Google tag is not loaded until a
 visitor allows analytics, advertising consent remains denied, and analytics
@@ -184,21 +195,34 @@ that the web service's start command and healthcheck are not inherited.
 
 Right before an expired room is deleted, the cleanup adds it to the anonymous
 `DailyRoomStat` totals: creation day, password presence, starting-wheel test
-group, guest and participant counts, whether the wheel was spun, and whether
-the starting options were never changed (`untouchedRooms`). Run `npm run build`
+group, room source, guest and participant counts, whether the wheel was spun,
+whether it was spun on two or more different UTC days (`multiDayRooms`),
+whether its spin time was below 5 seconds (`shortSpinRooms`), and
+whether the starting options were never changed (`untouchedRooms`). Run `npm run build`
 and then `npm run stats:weekly` (optionally `-- --weeks=12` or `-- --json`) with
 the production `DATABASE_URL` to combine those totals with rooms that still
 exist into a weekly report.
 
-Starting-wheel A/B test: when the host does not pick a template, the server
-assigns each new room to group `A` (the usual sample options for the host's
-language) or `B` (neutral "Option 1…" placeholders) at random and stores it in
-`Room.experiment`. `stats:weekly` prints a second table with rooms, rooms with
-guests, live rooms, abandoned rooms, and untouched rooms per group, plus a
-total per group. Untouched is decided by comparing an md5 fingerprint of the
-starting labels with the room's current labels, so no wheel content is copied
-into the statistics. With `--json`, the output is
-`{ "weeks": [...], "startingWheelTest": [...] }`.
+Room source: when a room is created, the server looks up the room-session
+cookies the browser already sends and stores one category in `Room.source`:
+`guest_cta` (the host came from the "Create your own wheel" button a guest
+sees), `returning_host`, `former_guest`, `returning` (only passes to rooms that
+are gone), or `new`. Only the category is stored, never the earlier rooms.
+`Room.locale` keeps the host's site language for link previews, and
+`Room.spinDays` counts distinct UTC days with a finished spin. `stats:weekly`
+prints a table per source and week; for `guest_cta` it also relates the rooms
+to the guests of that week.
+
+Every new room stores an md5 fingerprint of its starting labels, so
+`untouchedRooms` compares it with the room's current labels without copying
+wheel content into the statistics.
+
+Starting-wheel A/B test (ended on December 19, 2026): rooms created before that
+without a template were assigned to group `A` (the usual sample options) or
+`B` (neutral "Option 1" placeholders), stored in `Room.experiment`. While such
+rooms are within the report window, `stats:weekly` still prints their table
+per group. With `--json`, the output is
+`{ "weeks": [...], "sources": [...], "startingWheelTest": [...] }`.
 
 Before the first deployment of the retention changes, create a PostgreSQL
 backup. After deploying the code that prevents new growth, inspect and remove

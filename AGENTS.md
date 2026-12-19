@@ -38,7 +38,11 @@ Use the Codex in-app browser, not Chrome.
 4. If Vite fails with `EPERM` while creating `.vite-temp`, restart the command
    outside the restricted sandbox.
 5. Do not use `host.docker.internal` in this environment: it may not resolve.
-6. After the smoke-test, close the in-app browser test tabs and stop every dev
+6. Unless the check is about the spin itself (animation, sound, timing), set the
+   spin duration to 1 second as the host before the first spin (the default is
+   5). Only dev mode allows this: in production the minimum is 3 seconds, and
+   the hint under the field always says 3.
+7. After the smoke-test, close the in-app browser test tabs and stop every dev
    process started for the check.
 
 ## Persistent memory

@@ -47,6 +47,23 @@ describe("room preview metadata", () => {
     expect(document).not.toContain("<Guests>");
   });
 
+  it("describes the room in the host's language and falls back to English", () => {
+    const base = {
+      roomTitle: "Friday wheel",
+      roomUrl: "https://gatherwheel.com/r/Ab7xK2pQ",
+      imageUrl: "https://gatherwheel.com/gatherwheel-preview.jpg",
+    };
+
+    expect(renderRoomPreviewDocument(template, { ...base, locale: "ru" })).toContain(
+      '<meta property="og:description" content="Заходите в комнату и крутите одно общее колесо',
+    );
+    for (const locale of [null, undefined, "xx"]) {
+      const document = renderRoomPreviewDocument(template, { ...base, locale });
+      expect(document).toContain('<meta property="og:locale" content="en_US" />');
+      expect(document).toContain("Join the room and spin one shared wheel together");
+    }
+  });
+
   it("fails closed when the app template has no SEO markers", () => {
     expect(() =>
       renderRoomPreviewDocument("<html></html>", {

@@ -12,7 +12,10 @@ import {
   Res,
 } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { roomCookieName } from "../../../../shared/config/room.config";
+import {
+  roomCookieName,
+  SESSION_COOKIE_MAX_AGE_SECONDS,
+} from "../../../../shared/config/room.config";
 import { parseRequest } from "../../../../shared/http/parse-request";
 import { RateLimitExceededException } from "../../../../shared/redis/rate-limiter.service";
 import { RoomsService } from "../../application/rooms.service";
@@ -21,6 +24,7 @@ import {
   joinRoomSchema,
   roomCodeSchema,
 } from "../../contracts/room.contracts";
+import { roomPassTokens } from "../../domain/room-source";
 import { JoinLimiterService } from "../../infrastructure/join-limiter.service";
 import { RoomsGateway } from "../ws/rooms.gateway";
 
@@ -36,13 +40,15 @@ export class RoomsController {
   async create(
     @Body() body: unknown,
     @Ip() ip: string,
+    @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     await this.withRateLimitHeader(reply, () => this.limiter.assertCreateAllowed(ip));
     const input = parseRequest(createRoomSchema, body);
-    const result = await this.rooms.create(input);
+    // Passes to earlier rooms only tell whether this host has been here before.
+    const result = await this.rooms.create(input, roomPassTokens(request.cookies));
     this.setSessionCookie(reply, result.code, result.token);
-    return { code: result.code, state: result.state, experiment: result.experiment };
+    return { code: result.code, state: result.state, source: result.source };
   }
 
   @Get(":code/meta")
@@ -52,10 +58,16 @@ export class RoomsController {
   }
 
   @Get(":code/state")
-  async state(@Param("code") rawCode: string, @Req() request: FastifyRequest) {
+  async state(
+    @Param("code") rawCode: string,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     const code = await this.resolveCode(rawCode);
     const token = request.cookies[roomCookieName(code)] ?? null;
     const participant = await this.rooms.authenticate(code, token);
+    // Opening the room renews the pass, so a host who comes back keeps control of it.
+    if (token) this.setSessionCookie(reply, code, token);
     return { state: await this.rooms.getState(code, participant) };
   }
 
@@ -149,7 +161,7 @@ export class RoomsController {
         process.env.COOKIE_SECURE === "true" || process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 7 * 24 * 60 * 60,
+      maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
     });
   }
 

@@ -366,11 +366,7 @@ input:disabled {
 }
 
 .preview-wheel {
-  display: grid;
-  width: 245px;
-  aspect-ratio: 1;
-  place-items: center;
-  background: repeating-conic-gradient(
+  --wheel-sectors: repeating-conic-gradient(
     from -18deg,
     var(--orange) 0deg 51deg,
     var(--purple) 51deg 102deg,
@@ -380,6 +376,12 @@ input:disabled {
     var(--pink) 255deg 306deg,
     var(--acid) 306deg 360deg
   );
+
+  display: grid;
+  width: 245px;
+  aspect-ratio: 1;
+  place-items: center;
+  background: var(--wheel-sectors);
   border: 5px solid var(--ink);
   border-radius: 50%;
   filter: drop-shadow(11px 13px 0 rgba(29, 33, 27, 0.95));
@@ -475,6 +477,75 @@ input:disabled {
 .entry-form {
   display: grid;
   gap: 20px;
+}
+
+/* Wider screens keep every create field in view; phones fold them (see the 600px rules). */
+.entry-more {
+  display: contents;
+}
+
+.entry-more-toggle {
+  display: none;
+}
+
+/* A returning visitor gets back to their last saved room in one tap. */
+.continue-room {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: var(--acid);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.continue-room:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.continue-room:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.continue-room-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.continue-room-text span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.continue-room-text strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.continue-room-arrow {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .entry-form h2,
@@ -3758,6 +3829,149 @@ input::placeholder {
   margin-top: 14px;
 }
 
+/* Invitation: sharing first while nobody has joined, WhatsApp next to the system sheet. */
+.invite-share-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.invite-share-actions .invite-share-button,
+.invite-share-actions .invite-whatsapp-button {
+  min-height: 46px;
+  margin-bottom: 0;
+  font-size: 12px;
+}
+
+.invite-share-actions .primary-button {
+  justify-content: center;
+  padding: 0 14px;
+}
+
+.invite-share-actions .invite-whatsapp-button {
+  gap: 8px;
+  background: #25d366;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.invite-whatsapp-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.invite-solo-button {
+  display: block;
+  margin: 0 auto;
+  font-size: 12px;
+}
+
+/* Under the wheel for a host whose room has no guests yet. */
+.waiting-guests {
+  display: flex;
+  width: min(100%, 460px);
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 10px 10px 10px 16px;
+  background: var(--panel);
+  border: 1.5px dashed var(--ink);
+  text-align: left;
+}
+
+.waiting-guests .status-dot {
+  flex: 0 0 auto;
+  background: var(--orange);
+  animation: blink 1.2s ease-in-out infinite alternate;
+}
+
+.waiting-guests-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.waiting-guests-text strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.waiting-guests .waiting-guests-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 11px;
+}
+
+/* "Create your own wheel" for guests: in the result, under the idea form, on a closed room. */
+.guest-cta {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #fff8dc;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.guest-cta:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--acid);
+}
+
+.guest-cta-text {
+  display: grid;
+  gap: 2px;
+}
+
+.guest-cta-text strong {
+  font-size: 13px;
+}
+
+.guest-cta-text span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.guest-cta-plus {
+  display: grid;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  background: var(--acid);
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.guest-proposal .guest-cta {
+  margin-top: 14px;
+}
+
+.empty-card .guest-cta {
+  margin: 18px 0 4px;
+}
+
 /* Under the wheel rather than a fixed corner card, so it never covers the spin controls. */
 .feature-survey {
   position: relative;
@@ -3813,6 +4027,93 @@ input::placeholder {
   color: var(--ink);
   font-size: 14px;
   font-weight: 800;
+}
+
+/* "Nothing is missing" sits apart from the features, always last. */
+.feature-survey-options .survey-nothing-missing {
+  margin-top: 4px;
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+/* "Support the project": a small card under the wheel, and a quiet line in host settings. */
+.support-project {
+  position: relative;
+  text-align: left;
+}
+
+.support-project.card {
+  width: min(100%, 420px);
+  margin: 22px auto 0;
+  padding: 20px 20px 18px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--pink);
+}
+
+.support-project h2,
+.support-project h3 {
+  margin: 0 28px 6px 0;
+  font-size: 18px;
+}
+
+.support-project.inline h3 {
+  font-size: 15px;
+}
+
+.support-project p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.support-project .support-action,
+.support-project .support-share {
+  min-height: 46px;
+  font-size: 12px;
+}
+
+.support-project .support-action {
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+}
+
+.support-heart {
+  width: 18px;
+  height: 18px;
+  fill: var(--pink);
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.support-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.support-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.support-panel {
+  border-top: 1px solid var(--line);
 }
 
 .kick-symbol,
@@ -4238,6 +4539,23 @@ input::placeholder {
   max-width: 650px;
   margin: 8px 0;
   font-size: 12px;
+}
+
+/* Phones only, see the 600px rules. */
+.consent-copy .consent-short {
+  display: none;
+}
+
+.consent-more {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--purple);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .consent-copy nav,
@@ -4899,15 +5217,30 @@ input::placeholder {
     font-size: 12px;
   }
 
+  /* A low strip along the bottom edge, so a new visitor still sees the form behind it. */
   .consent-banner {
-    right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    left: 12px;
-    width: calc(100% - 24px);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
     grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 18px;
-    box-shadow: 5px 5px 0 var(--ink);
+    gap: 8px;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+    border-width: 1.5px 0 0;
+    box-shadow: none;
+  }
+
+  .consent-copy h2,
+  .consent-copy .consent-full,
+  .consent-copy nav,
+  .consent-actions .consent-manage {
+    display: none;
+  }
+
+  .consent-copy .consent-short {
+    display: block;
+    margin: 0;
+    line-height: 1.4;
   }
 
   .consent-settings-button {
@@ -4922,6 +5255,10 @@ input::placeholder {
 
   .consent-button {
     min-height: 48px;
+  }
+
+  .consent-banner .consent-button {
+    min-height: 44px;
   }
 
   .consent-modal-backdrop {
@@ -4958,6 +5295,150 @@ input::placeholder {
     grid-column: 1 / -1;
     grid-row: 3;
     max-width: 100%;
+  }
+}
+
+/* Phones: a small spinning wheel next to the heading and a short create form, so the
+   create button is on the first screen. */
+@media (max-width: 600px) {
+  .landing-grid {
+    gap: 22px;
+    padding-top: 36px;
+  }
+
+  .landing-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 14px;
+    align-items: center;
+    text-align: left;
+  }
+
+  .landing-copy > * {
+    grid-column: 1 / -1;
+  }
+
+  .landing-copy > .eyebrow,
+  .landing-copy > h1 {
+    grid-column: 1;
+  }
+
+  .landing-copy > .eyebrow {
+    margin-bottom: 8px;
+  }
+
+  .landing-copy h1 {
+    font-size: clamp(32px, 9.4vw, 40px);
+  }
+
+  .landing-copy .lead {
+    margin: 14px 0 0;
+  }
+
+  /* The same points are in the steps and FAQ below; here they would push the form down. */
+  .landing-copy .feature-row {
+    display: none;
+  }
+
+  /* Only the sectors spin. The rim stands still, so its shadow always falls the same way. */
+  .landing-copy > .preview-wheel {
+    position: static;
+    display: grid;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 104px;
+    background: var(--ink);
+    border-width: 3px;
+    box-shadow: 5px 6px 0 rgba(29, 33, 27, 0.95);
+    filter: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .landing-copy > .preview-wheel::before {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    background: var(--wheel-sectors);
+    border-radius: 50%;
+    content: "";
+    animation: hero-wheel-spin 9s linear infinite;
+  }
+
+  .landing-copy > .preview-wheel span {
+    z-index: 1;
+    grid-area: 1 / 1;
+    width: 30px;
+    height: 30px;
+    border-width: 4px;
+    font-size: 0;
+    transform: none;
+  }
+
+  .entry-card .mode-switch {
+    margin-bottom: 18px;
+  }
+
+  .entry-form {
+    gap: 14px;
+  }
+
+  .entry-more {
+    display: none;
+  }
+
+  .entry-more.open {
+    display: grid;
+    gap: 14px;
+  }
+
+  .entry-more-toggle {
+    display: flex;
+    width: 100%;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: transparent;
+    border: 1px dashed var(--line);
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .entry-more-toggle > span:first-child {
+    display: grid;
+    gap: 2px;
+  }
+
+  .entry-more-toggle strong {
+    font-size: 12px;
+  }
+
+  .entry-more-toggle span span {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .entry-more-chevron {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    margin-right: 4px;
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    transform: rotate(45deg);
+    transition: transform 150ms ease;
+  }
+
+  .entry-more-toggle[aria-expanded="true"] .entry-more-chevron {
+    transform: rotate(-135deg);
+  }
+}
+
+@keyframes hero-wheel-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 

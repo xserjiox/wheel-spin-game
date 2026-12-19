@@ -34,10 +34,11 @@ vi.mock("node:fs/promises", () => ({
     {
       provide: RoomsService,
       useValue: {
-        meta: async (code: string) => ({
+        linkPreview: async (code: string) => ({
           code,
           title: "Friday & Friends",
           requiresPassword: false,
+          locale: "es",
         }),
       },
     },
@@ -178,5 +179,8 @@ describe("system route registration", () => {
     expect(response.body).toContain(
       '<meta property="og:url" content="http://gatherwheel.test/r/Ab7xK2pQ" />',
     );
+    // The host created the room in Spanish, so guests get a Spanish description.
+    expect(response.body).toContain('<meta property="og:locale" content="es_MX" />');
+    expect(response.body).toContain("Entra a la sala y giren juntos la misma ruleta");
   });
 });

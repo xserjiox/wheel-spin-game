@@ -63,6 +63,7 @@ describe("elimination mode", () => {
 
   it("excludes the winner only after a completed elimination spin", async () => {
     const transaction = {
+      $executeRaw: vi.fn().mockResolvedValue(1),
       room: {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         findUnique: vi.fn().mockResolvedValue({

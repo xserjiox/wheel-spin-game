@@ -38,12 +38,8 @@ import {
   optionLabelKey,
   uniqueOptionLabels,
 } from "../domain/option-labels";
-import {
-  assignStartingWheelExperiment,
-  type StartingWheelExperiment,
-  startingWheelFor,
-  starterOptionsHash,
-} from "../domain/starting-wheel-experiment";
+import { type RoomSource, roomSourceFor } from "../domain/room-source";
+import { starterOptionsHash } from "../domain/starting-wheel-experiment";
 import {
   addOptionWithEqualChance,
   averageChance,
@@ -123,22 +119,20 @@ export class RoomsService {
     private readonly sessions: SessionService,
   ) {}
 
-  async create(input: CreateRoomInput): Promise<{
+  // previousPasses: room passes the browser already holds, used only to pick the source.
+  async create(
+    input: CreateRoomInput,
+    previousPasses: string[] = [],
+  ): Promise<{
     code: string;
     token: string;
     state: PublicRoomState;
-    experiment: StartingWheelExperiment | null;
+    source: RoomSource;
   }> {
     const session = this.sessions.create();
     const passwordHash = input.password ? await hashPassword(input.password) : null;
-    // A template chosen by the host keeps the room out of the starting-wheel test.
-    const experiment =
-      !input.options && input.starterWheels ? assignStartingWheelExperiment() : null;
-    const options =
-      input.options ??
-      (experiment && input.starterWheels
-        ? startingWheelFor(experiment, input.starterWheels)
-        : DEFAULT_OPTIONS);
+    const options = input.options ?? input.starterWheels?.standard ?? DEFAULT_OPTIONS;
+    const source = await this.roomSource(input.origin === "guest_cta", previousPasses);
     const expiresAt = new Date(Date.now() + ROOM_TTL_MS);
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -150,8 +144,9 @@ export class RoomsService {
             title: input.title,
             passwordHash,
             selectionMode: input.selectionMode,
-            experiment,
-            starterOptionsHash: experiment ? starterOptionsHash(options) : null,
+            source,
+            locale: input.locale ?? null,
+            starterOptionsHash: starterOptionsHash(options),
             expiresAt,
             participants: {
               create: {
@@ -173,7 +168,7 @@ export class RoomsService {
           code,
           token: session.token,
           state: await this.getState(code, host),
-          experiment,
+          source,
         };
       } catch (error) {
         if (
@@ -186,6 +181,30 @@ export class RoomsService {
       }
     }
     throw new BadRequestException("Не удалось создать код комнаты");
+  }
+
+  private async roomSource(
+    fromGuestCta: boolean,
+    previousPasses: string[],
+  ): Promise<RoomSource> {
+    if (fromGuestCta || previousPasses.length === 0) {
+      return roomSourceFor({
+        fromGuestCta,
+        passCount: previousPasses.length,
+        knownRoles: [],
+      });
+    }
+    const participants = await this.prisma.participant.findMany({
+      where: {
+        sessionHash: { in: previousPasses.map((token) => this.sessions.hash(token)) },
+      },
+      select: { role: true },
+    });
+    return roomSourceFor({
+      fromGuestCta,
+      passCount: previousPasses.length,
+      knownRoles: participants.map(({ role }) => role),
+    });
   }
 
   // Codes are matched exactly first. A code typed in another case still finds its room,
@@ -209,6 +228,17 @@ export class RoomsService {
     title: string;
     requiresPassword: boolean;
   }> {
+    const { locale: _locale, ...meta } = await this.linkPreview(rawCode);
+    return meta;
+  }
+
+  // Meta plus the host's language, which only the link preview for messengers needs.
+  async linkPreview(rawCode: string): Promise<{
+    code: string;
+    title: string;
+    requiresPassword: boolean;
+    locale: string | null;
+  }> {
     const code = await this.resolveCode(rawCode);
     const room = await this.prisma.room.findUnique({
       where: { code },
@@ -218,6 +248,7 @@ export class RoomsService {
         passwordHash: true,
         expiresAt: true,
         status: true,
+        locale: true,
       },
     });
     if (!room || room.status === RoomStatus.CLOSED || room.expiresAt <= new Date()) {
@@ -227,6 +258,7 @@ export class RoomsService {
       code: room.code,
       title: room.title,
       requiresPassword: Boolean(room.passwordHash),
+      locale: room.locale,
     };
   }
 
@@ -1179,6 +1211,14 @@ export class RoomsService {
         },
       });
       if (result.count !== 1) return false;
+      // Counts the distinct UTC days with a finished spin, so stats can see rooms that come back.
+      await tx.$executeRaw`
+        UPDATE "Room"
+        SET "spinDays" = "spinDays" + 1,
+          "lastSpinDay" = (NOW() AT TIME ZONE 'UTC')::date
+        WHERE id = ${roomId}
+          AND "lastSpinDay" IS DISTINCT FROM (NOW() AT TIME ZONE 'UTC')::date
+      `;
 
       const [room, spin] = await Promise.all([
         tx.room.findUnique({
