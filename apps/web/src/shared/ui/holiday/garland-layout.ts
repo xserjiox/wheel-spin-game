@@ -19,11 +19,11 @@ export const GARLAND_COLOR_COUNT = 7;
 // Matches the 2.4 s animation in holiday.css: each of the three groups starts a third later.
 const GROUP_STEP_SECONDS = 0.8;
 
-// Narrow headers get shorter spans and smaller bulbs.
+// Phones get shorter spans and smaller bulbs, up to the same width as in holiday.css.
 const COMPACT_WIDTH = 600;
 
 export function layoutGarland(width: number): GarlandLayout {
-  const compact = width < COMPACT_WIDTH;
+  const compact = width <= COMPACT_WIDTH;
   const height = compact ? 26 : 34;
   const spanTarget = compact ? 62 : 92;
   const sag = compact ? 7 : 10;

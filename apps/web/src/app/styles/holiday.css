@@ -24,8 +24,9 @@ body.has-snowfall #root {
   opacity: 0;
 }
 
-/* String lights hang just under the header line without taking space in the layout.
-   The lights set their own height. */
+/* String lights hang just under the header line without taking space in the layout and
+   run from one window edge to the other, past the sides of the centred header. The
+   lights set their own height. */
 .topbar,
 .room-topbar {
   position: relative;
@@ -35,10 +36,17 @@ body.has-snowfall #root {
   position: absolute;
   z-index: 6;
   top: calc(100% - 2px);
-  right: 0;
-  left: 0;
+  left: 50%;
+  width: 100vw;
   height: 34px;
+  margin-left: -50vw;
   pointer-events: none;
+}
+
+/* 100vw counts the scrollbar too; cutting off that sliver keeps the page from
+   scrolling sideways. */
+body.has-holiday-garland #root {
+  overflow-x: clip;
 }
 
 .holiday-garland-layer {

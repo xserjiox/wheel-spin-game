@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GARLAND_COLOR_COUNT, layoutGarland } from "./garland-layout";
 
 describe("layoutGarland", () => {
-  it("spreads two bulbs per span across a desktop header", () => {
+  it("spreads two bulbs per span across a desktop window", () => {
     const layout = layoutGarland(1232);
 
     expect(layout.height).toBe(34);
@@ -37,7 +37,22 @@ describe("layoutGarland", () => {
     expect(layout.bulbs).toHaveLength(12);
   });
 
-  it("keeps at least two spans on a very narrow header", () => {
+  it("adds bulbs on a wide window instead of stretching the spans", () => {
+    const layout = layoutGarland(1920);
+
+    expect(layout.bulbs).toHaveLength(42);
+    expect(layout.scale).toBe(1);
+    // The last bulb hangs close to the right edge, so the string does not end early.
+    expect(layout.bulbs.at(-1)?.x).toBeGreaterThan(1880);
+    expect(layout.wire.endsWith("1920 1")).toBe(true);
+  });
+
+  it("switches to the phone size at the same width as the styles", () => {
+    expect(layoutGarland(600).height).toBe(26);
+    expect(layoutGarland(601).height).toBe(34);
+  });
+
+  it("keeps at least two spans on a very narrow window", () => {
     expect(layoutGarland(80).bulbs).toHaveLength(4);
   });
 });
