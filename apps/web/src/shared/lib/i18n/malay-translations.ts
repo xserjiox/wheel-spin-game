@@ -299,7 +299,7 @@ export const ms = {
   seconds: "{value} saat",
   secondsShort: "saat",
   customTime: "Masa tersuai",
-  durationRange: "Dari 5 hingga 120 saat",
+  durationRange: "Dari 3 hingga 120 saat",
   spinningAction: "Roda sedang berputar…",
   startWheel: "Mulakan roda",
   stopSpin: "Henti dan batal",

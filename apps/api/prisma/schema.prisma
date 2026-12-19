@@ -36,7 +36,7 @@ model Room {
   passwordHash       String?
   selectionMode      SelectionMode @default(REPEAT)
   /// Spin length the host chose; a leader the host lets spin uses it too.
-  spinDurationMs     Int           @default(20000)
+  spinDurationMs     Int           @default(5000)
   status             RoomStatus    @default(LOBBY)
   version            Int           @default(1)
   currentRotation    Float         @default(0)
@@ -140,6 +140,8 @@ model DailyRoomStat {
   untouchedRooms     Int      @default(0)
   /// Rooms with finished spins on two or more different days.
   multiDayRooms      Int      @default(0)
+  /// Spun rooms whose spin time was set below 5 seconds.
+  shortSpinRooms     Int      @default(0)
 
   @@id([day, hasPassword, experiment, source])
 }

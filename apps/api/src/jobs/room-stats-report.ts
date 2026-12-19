@@ -32,6 +32,8 @@ export function readableWeekRow(row: WeeklyRoomStats) {
     "p:50+": row.participants50plus,
     untouched: row.untouchedRooms,
     multiDay: row.multiDayRooms,
+    // Of the rooms that were spun at all, with or without guests.
+    shortSpin: countWithShare(row.shortSpinRooms, row.liveRooms + row.soloSpunRooms),
   };
 }
 

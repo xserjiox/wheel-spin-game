@@ -42,7 +42,8 @@ export async function deleteExpiredRoomsBatch(
         day, "hasPassword", experiment, source, rooms, "roomsWithGuests", "liveRooms",
         "soloSpunRooms", "abandonedRooms", guests, "maxGuests", "participants1",
         "participants2to4", "participants5to11", "participants12to31",
-        "participants32to49", "participants50plus", "untouchedRooms", "multiDayRooms"
+        "participants32to49", "participants50plus", "untouchedRooms", "multiDayRooms",
+        "shortSpinRooms"
       )
       SELECT day, has_password, experiment, source, ${roomTotalsColumns}
       FROM summaries
@@ -66,7 +67,8 @@ export async function deleteExpiredRoomsBatch(
         "participants50plus" =
           "DailyRoomStat"."participants50plus" + EXCLUDED."participants50plus",
         "untouchedRooms" = "DailyRoomStat"."untouchedRooms" + EXCLUDED."untouchedRooms",
-        "multiDayRooms" = "DailyRoomStat"."multiDayRooms" + EXCLUDED."multiDayRooms"
+        "multiDayRooms" = "DailyRoomStat"."multiDayRooms" + EXCLUDED."multiDayRooms",
+        "shortSpinRooms" = "DailyRoomStat"."shortSpinRooms" + EXCLUDED."shortSpinRooms"
     )
     DELETE FROM "Room" AS room
     USING candidates

@@ -29,7 +29,7 @@ while guests join through an invite link and anonymously suggest new slots.
 - Up to 100 participants per room
 - Up to 100 slots
 - Up to 10 pending suggestions per guest
-- Spin duration from 5 to 120 seconds
+- Spin duration from 3 to 120 seconds, 5 by default
 - Host permissions are bound to a secure cookie in the browser that created the
   room
 
@@ -156,7 +156,8 @@ checklist so the property matches the code and legal notices:
    `room_create`, `entry_type`, `has_password`, and `reason` on join events,
    `role` and `method` (`copy_link`, `system_share`, `whatsapp`) on share
    events, `feature` (`saved_group`, `permanent_room`, `split_teams`,
-   `projector_mode`, `wheel_themes`, `pro`, `slot_reels`, `nothing_missing`) and
+   `projector_mode`, `wheel_themes`, `pro`, `slot_reels`,
+   `one_second_spin`, `nothing_missing`) and
    `placement` (`settings`,
    `history`, `after_spin`, `survey`) on `feature_interest`, `action`
    (`apply`, `skip`, `close`) and `quick_set` (`names`, `food`, `yes_no`,
@@ -195,7 +196,8 @@ that the web service's start command and healthcheck are not inherited.
 Right before an expired room is deleted, the cleanup adds it to the anonymous
 `DailyRoomStat` totals: creation day, password presence, starting-wheel test
 group, room source, guest and participant counts, whether the wheel was spun,
-whether it was spun on two or more different UTC days (`multiDayRooms`), and
+whether it was spun on two or more different UTC days (`multiDayRooms`),
+whether its spin time was below 5 seconds (`shortSpinRooms`), and
 whether the starting options were never changed (`untouchedRooms`). Run `npm run build`
 and then `npm run stats:weekly` (optionally `-- --weeks=12` or `-- --json`) with
 the production `DATABASE_URL` to combine those totals with rooms that still

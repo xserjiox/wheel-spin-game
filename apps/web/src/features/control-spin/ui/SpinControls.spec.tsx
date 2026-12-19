@@ -15,7 +15,7 @@ function Harness({
   onSpin?: () => void;
   onCancel?: () => void;
 }) {
-  const [duration, setDuration] = useState("20");
+  const [duration, setDuration] = useState("5");
   return (
     <I18nProvider>
       <SpinControls
@@ -47,6 +47,29 @@ describe("SpinControls", () => {
       (screen.getByRole("button", { name: "Start wheel" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
+  });
+
+  it("offers 3, 10 and 30 seconds and shows the default 5 in the custom field", () => {
+    render(<Harness />);
+
+    const presets = screen.getAllByRole("button", { name: /^\d+ sec$/ });
+    expect(presets.map((button) => button.textContent)).toEqual([
+      "3 sec",
+      "10 sec",
+      "30 sec",
+    ]);
+    expect(presets.some((button) => button.classList.contains("active"))).toBe(false);
+    expect(
+      (screen.getByRole("spinbutton", { name: "Custom time" }) as HTMLInputElement)
+        .value,
+    ).toBe("5");
+
+    fireEvent.click(screen.getByRole("button", { name: "3 sec" }));
+
+    const input = screen.getByRole("spinbutton", { name: "Custom time" });
+    expect((input as HTMLInputElement).value).toBe("3");
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    expect(screen.getByText("From 3 to 120 seconds")).toBeTruthy();
   });
 
   it("shows a host cancellation action while the wheel is spinning", () => {

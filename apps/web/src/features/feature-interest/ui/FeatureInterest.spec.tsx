@@ -72,8 +72,9 @@ describe("feature interest", () => {
     const answers = screen
       .getAllByRole("button")
       .filter((button) => button.textContent !== "×");
-    // Version 2: no Pro, slot machine reels added, "nothing is missing" always last.
-    expect(answers).toHaveLength(7);
+    // Version 2: no Pro, reels and one-second spins added, "nothing is missing" always last.
+    expect(answers).toHaveLength(8);
+    expect(screen.getByRole("button", { name: "One-second spins" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Pro features/ })).toBeNull();
     expect(
       screen.getByRole("button", { name: "Slot machine reels instead of a wheel" }),

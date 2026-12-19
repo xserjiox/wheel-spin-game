@@ -8,7 +8,10 @@ const cleanText = (max: number) =>
     .string()
     .transform(flattenLineBreaks)
     .pipe(z.string().trim().min(1).max(max).refine(hasVisibleText));
-const spinDurationMs = z.number().int().min(5_000).max(120_000);
+// Players get 3 to 120 seconds. Outside production a 1 second spin is allowed too, to keep
+// manual checks quick. The web app mirrors these limits.
+const minSpinDurationMs = process.env.NODE_ENV === "production" ? 3_000 : 1_000;
+const spinDurationMs = z.number().int().min(minSpinDurationMs).max(120_000);
 // A password of spaces looks empty to the host but still locks the room, so it is refused.
 // An empty password means no password.
 const roomPassword = z

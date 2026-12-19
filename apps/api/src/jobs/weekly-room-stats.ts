@@ -39,7 +39,8 @@ async function main(): Promise<void> {
     console.log("Weeks start on Monday (UTC). Participants include the host.");
     console.log(
       "untouched = the starting options were never changed (counted for all rooms" +
-        " since Dec 19, 2026). multiDay = spun on two or more different days.",
+        " since Dec 19, 2026). multiDay = spun on two or more different days." +
+        "\nshortSpin = spun rooms with a spin time below 5 seconds, and their share.",
     );
     console.table(rows.map(readableWeekRow));
     console.log(

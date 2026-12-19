@@ -97,6 +97,26 @@ describe("MVP room rules", () => {
     expect(((finalRotation % 360) + 360) % 360).toBeCloseTo(240, 8);
   });
 
+  it("turns a short spin slower, so the slots stay readable", () => {
+    const fullTurns = (durationMs: number) =>
+      Math.floor(
+        calculateFinalRotation({
+          optionWeights: [1, 1],
+          winnerIndex: 0,
+          currentRotation: 0,
+          durationMs,
+        }) / 360,
+      );
+
+    expect(fullTurns(1_000)).toBe(1);
+    expect(fullTurns(3_000)).toBe(3);
+    expect(fullTurns(4_000)).toBe(4);
+    // Five seconds and longer spin exactly as before.
+    expect(fullTurns(5_000)).toBe(5);
+    expect(fullTurns(10_000)).toBe(7);
+    expect(fullTurns(20_000)).toBe(13);
+  });
+
   it("validates room and spin limits", () => {
     expect(
       createRoomSchema.parse({

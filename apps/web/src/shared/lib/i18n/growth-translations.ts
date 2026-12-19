@@ -14,6 +14,7 @@ const en = {
   moreSettingsHint: "Title, options, password",
   continueRoom: "Continue",
   featureSlotReels: "Slot machine reels instead of a wheel",
+  featureOneSecondSpin: "One-second spins",
   surveyNothingMissing: "Nothing, it has everything",
   supportTitle: "Enjoying GatherWheel?",
   supportCopy:
@@ -41,6 +42,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "Название, варианты, пароль",
     continueRoom: "Продолжить",
     featureSlotReels: "Барабаны вместо колеса",
+    featureOneSecondSpin: "Вращение за 1 секунду",
     surveyNothingMissing: "Всё есть",
     supportTitle: "Нравится GatherWheel?",
     supportCopy:
@@ -63,6 +65,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "Назва, варіанти, пароль",
     continueRoom: "Продовжити",
     featureSlotReels: "Барабани замість колеса",
+    featureOneSecondSpin: "Обертання за 1 секунду",
     surveyNothingMissing: "Усього вистачає",
     supportTitle: "Подобається GatherWheel?",
     supportCopy:
@@ -85,6 +88,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "Titel, Optionen, Passwort",
     continueRoom: "Weiter",
     featureSlotReels: "Walzen wie beim Spielautomaten statt Rad",
+    featureOneSecondSpin: "Drehen in 1 Sekunde",
     surveyNothingMissing: "Nichts, es ist alles da",
     supportTitle: "Gefällt dir GatherWheel?",
     supportCopy:
@@ -107,6 +111,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "标题、选项、密码",
     continueRoom: "继续",
     featureSlotReels: "用老虎机滚轮代替转盘",
+    featureOneSecondSpin: "1 秒快速转动",
     surveyNothingMissing: "什么都不缺",
     supportTitle: "喜欢 GatherWheel 吗？",
     supportCopy: "本站免费且没有广告。如果你喜欢，可以支持这个项目。",
@@ -127,6 +132,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "標題、選項、密碼",
     continueRoom: "繼續",
     featureSlotReels: "用拉霸滾輪代替轉盤",
+    featureOneSecondSpin: "1 秒快速轉動",
     surveyNothingMissing: "什麼都不缺",
     supportTitle: "喜歡 GatherWheel 嗎？",
     supportCopy: "本站免費且沒有廣告。如果你喜歡，可以支持這個專案。",
@@ -147,6 +153,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "Título, opciones, contraseña",
     continueRoom: "Continuar",
     featureSlotReels: "Rodillos de tragamonedas en lugar de ruleta",
+    featureOneSecondSpin: "Giros de 1 segundo",
     surveyNothingMissing: "Nada, ya tiene todo",
     supportTitle: "¿Te gusta GatherWheel?",
     supportCopy:
@@ -169,6 +176,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "Título, opções, senha",
     continueRoom: "Continuar",
     featureSlotReels: "Rolos de caça-níquel no lugar da roleta",
+    featureOneSecondSpin: "Giros de 1 segundo",
     surveyNothingMissing: "Nada, já tem tudo",
     supportTitle: "Está gostando do GatherWheel?",
     supportCopy: "É grátis e não tem anúncios. Se você gosta, pode apoiar o projeto.",
@@ -190,6 +198,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "タイトル、候補、パスワード",
     continueRoom: "続ける",
     featureSlotReels: "ルーレットの代わりにスロットのリール",
+    featureOneSecondSpin: "1秒で終わる高速スピン",
     surveyNothingMissing: "特にない、十分です",
     supportTitle: "GatherWheelは気に入りましたか？",
     supportCopy: "無料で、広告もありません。気に入ったら、プロジェクトを応援できます。",
@@ -211,6 +220,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "Tiêu đề, lựa chọn, mật khẩu",
     continueRoom: "Tiếp tục",
     featureSlotReels: "Cuộn quay kiểu máy xèng thay cho vòng quay",
+    featureOneSecondSpin: "Quay trong 1 giây",
     surveyNothingMissing: "Không thiếu gì cả",
     supportTitle: "Bạn thích GatherWheel chứ?",
     supportCopy:
@@ -234,6 +244,7 @@ export const growthUi: Record<Locale, Record<GrowthKey, string>> = {
     moreSettingsHint: "Tajuk, pilihan, kata laluan",
     continueRoom: "Teruskan",
     featureSlotReels: "Gelendong mesin slot sebagai ganti roda",
+    featureOneSecondSpin: "Putaran 1 saat",
     surveyNothingMissing: "Tiada, semuanya sudah ada",
     supportTitle: "Suka GatherWheel?",
     supportCopy:

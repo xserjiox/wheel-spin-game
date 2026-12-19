@@ -249,10 +249,11 @@ export const INTEREST_FEATURES = [
   "wheel_themes",
   "pro",
   "slot_reels",
+  "one_second_spin",
 ] as const;
 export type InterestFeature = (typeof INTEREST_FEATURES)[number];
-// What the "What's missing?" survey offers (version 2): Pro is gone, slot machine reels are new,
-// and "nothing is missing" is always last, so a content host is counted too.
+// What the "What's missing?" survey offers (version 2): Pro is gone, slot machine reels and
+// one-second spins are new, and "nothing is missing" is always last, so a content host is counted too.
 export const SURVEY_ANSWERS = [
   "saved_group",
   "permanent_room",
@@ -260,6 +261,7 @@ export const SURVEY_ANSWERS = [
   "projector_mode",
   "wheel_themes",
   "slot_reels",
+  "one_second_spin",
   "nothing_missing",
 ] as const;
 export type SurveyAnswer = (typeof SURVEY_ANSWERS)[number];

@@ -295,7 +295,7 @@ export const vi = {
   seconds: "{value} giây",
   secondsShort: "giây",
   customTime: "Thời gian tùy chỉnh",
-  durationRange: "Từ 5 đến 120 giây",
+  durationRange: "Từ 3 đến 120 giây",
   spinningAction: "Vòng quay đang quay…",
   startWheel: "Khởi động vòng quay",
   stopSpin: "Dừng và hủy",

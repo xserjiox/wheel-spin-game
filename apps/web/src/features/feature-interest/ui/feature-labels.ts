@@ -11,6 +11,7 @@ export const featureLabelKeys: Record<InterestFeature, LabelKey> = {
   wheel_themes: "featureWheelThemes",
   pro: "featurePro",
   slot_reels: "featureSlotReels",
+  one_second_spin: "featureOneSecondSpin",
 };
 
 export const surveyAnswerLabelKeys: Record<SurveyAnswer, LabelKey> = {

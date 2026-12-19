@@ -8,6 +8,8 @@ export const roomSummaryColumns = Prisma.sql`
   COALESCE(room.experiment, 'none') AS experiment,
   COALESCE(room.source, 'unknown') AS source,
   room."spinDays" >= 2 AS multi_day,
+  -- The room keeps the host's last choice; 5 seconds was the shortest spin before.
+  room."spinDurationMs" < 5000 AS short_spin,
   (
     SELECT COUNT(*)::int
     FROM "Participant" AS participant
@@ -48,7 +50,8 @@ export const roomTotalsColumns = Prisma.sql`
   COUNT(*) FILTER (WHERE participants BETWEEN 32 AND 49)::int AS "participants32to49",
   COUNT(*) FILTER (WHERE participants >= 50)::int AS "participants50plus",
   COUNT(*) FILTER (WHERE untouched)::int AS "untouchedRooms",
-  COUNT(*) FILTER (WHERE multi_day)::int AS "multiDayRooms"
+  COUNT(*) FILTER (WHERE multi_day)::int AS "multiDayRooms",
+  COUNT(*) FILTER (WHERE short_spin AND has_spins)::int AS "shortSpinRooms"
 `;
 
 export type WeeklyRoomStats = {
@@ -70,6 +73,7 @@ export type WeeklyRoomStats = {
   participants50plus: number;
   untouchedRooms: number;
   multiDayRooms: number;
+  shortSpinRooms: number;
 };
 
 export type WeeklySourceStats = {
@@ -109,14 +113,16 @@ function combinedDailyTotals(weeks: number) {
         day, "hasPassword", experiment, source, rooms, "roomsWithGuests", "liveRooms",
         "soloSpunRooms", "abandonedRooms", guests, "maxGuests", "participants1",
         "participants2to4", "participants5to11", "participants12to31",
-        "participants32to49", "participants50plus", "untouchedRooms", "multiDayRooms"
+        "participants32to49", "participants50plus", "untouchedRooms", "multiDayRooms",
+        "shortSpinRooms"
       FROM "DailyRoomStat"
       UNION ALL
       SELECT
         day, "hasPassword", experiment, source, rooms, "roomsWithGuests", "liveRooms",
         "soloSpunRooms", "abandonedRooms", guests, "maxGuests", "participants1",
         "participants2to4", "participants5to11", "participants12to31",
-        "participants32to49", "participants50plus", "untouchedRooms", "multiDayRooms"
+        "participants32to49", "participants50plus", "untouchedRooms", "multiDayRooms",
+        "shortSpinRooms"
       FROM current_totals
     ),
     recent AS (
@@ -153,7 +159,8 @@ export async function loadWeeklyRoomStats(
       SUM("participants32to49")::int AS "participants32to49",
       SUM("participants50plus")::int AS "participants50plus",
       SUM("untouchedRooms")::int AS "untouchedRooms",
-      SUM("multiDayRooms")::int AS "multiDayRooms"
+      SUM("multiDayRooms")::int AS "multiDayRooms",
+      SUM("shortSpinRooms")::int AS "shortSpinRooms"
     FROM recent
     GROUP BY 1
     ORDER BY 1
