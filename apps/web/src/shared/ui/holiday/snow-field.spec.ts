@@ -9,6 +9,23 @@ describe("snow field", () => {
     expect(createFlakes(3840, 2160)).toHaveLength(90);
   });
 
+  it.each([
+    [390, 664, 19, 9],
+    [1280, 800, 45, 19],
+    [1920, 1080, 63, 27],
+  ])("makes seven flakes of ten crystals at %ix%i", (width, height, crystals, dots) => {
+    const flakes = createFlakes(width, height);
+    expect(flakes.filter((flake) => flake.crystal)).toHaveLength(crystals);
+    expect(flakes.filter((flake) => !flake.crystal)).toHaveLength(dots);
+  });
+
+  it("keeps dots small and crystals large enough to show their arms", () => {
+    for (const flake of createFlakes(1920, 1080)) {
+      if (flake.crystal) expect(flake.size).toBeGreaterThanOrEqual(6.5);
+      else expect(flake.size).toBeLessThanOrEqual(2);
+    }
+  });
+
   it("keeps the first flakes when only the screen size changes", () => {
     const small = createFlakes(390, 664);
     const large = createFlakes(1280, 960);

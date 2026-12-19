@@ -366,11 +366,7 @@ input:disabled {
 }
 
 .preview-wheel {
-  display: grid;
-  width: 245px;
-  aspect-ratio: 1;
-  place-items: center;
-  background: repeating-conic-gradient(
+  --wheel-sectors: repeating-conic-gradient(
     from -18deg,
     var(--orange) 0deg 51deg,
     var(--purple) 51deg 102deg,
@@ -380,6 +376,12 @@ input:disabled {
     var(--pink) 255deg 306deg,
     var(--acid) 306deg 360deg
   );
+
+  display: grid;
+  width: 245px;
+  aspect-ratio: 1;
+  place-items: center;
+  background: var(--wheel-sectors);
   border: 5px solid var(--ink);
   border-radius: 50%;
   filter: drop-shadow(11px 13px 0 rgba(29, 33, 27, 0.95));
@@ -5338,24 +5340,39 @@ input::placeholder {
     display: none;
   }
 
+  /* Only the sectors spin. The rim stands still, so its shadow always falls the same way. */
   .landing-copy > .preview-wheel {
     position: static;
     display: grid;
     grid-column: 2;
     grid-row: 1 / span 2;
     width: 104px;
+    background: var(--ink);
     border-width: 3px;
-    filter: drop-shadow(5px 6px 0 rgba(29, 33, 27, 0.95));
+    box-shadow: 5px 6px 0 rgba(29, 33, 27, 0.95);
+    filter: none;
     opacity: 1;
+    transform: none;
+  }
+
+  .landing-copy > .preview-wheel::before {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    background: var(--wheel-sectors);
+    border-radius: 50%;
+    content: "";
     animation: hero-wheel-spin 9s linear infinite;
   }
 
   .landing-copy > .preview-wheel span {
+    z-index: 1;
+    grid-area: 1 / 1;
     width: 30px;
     height: 30px;
     border-width: 4px;
     font-size: 0;
-    animation: hero-wheel-spin 9s linear infinite reverse;
+    transform: none;
   }
 
   .entry-card .mode-switch {

@@ -12,6 +12,12 @@ export type Flake = {
   alpha: number;
 };
 
+// Seven flakes of every ten are crystals, the rest are small dots. Counted, not random,
+// so a phone with few flakes gets the same mix; the step of 7 spreads them evenly.
+function isCrystal(index: number): boolean {
+  return (index * 7) % 10 < 7;
+}
+
 // The same flakes for the same screen width, so a resize does not reshuffle the snow.
 export function createFlakes(width: number, height: number): Flake[] {
   let seed = 20261231;
@@ -20,14 +26,15 @@ export function createFlakes(width: number, height: number): Flake[] {
     return seed / 4294967296;
   };
   const count = Math.round(Math.min(90, Math.max(28, (width * height) / 16000)));
-  return Array.from({ length: count }, () => {
+  return Array.from({ length: count }, (_, index) => {
     const depth = random();
-    const crystal = random() < 0.2;
+    const crystal = isCrystal(index);
     return {
       x: random(),
       y: random(),
       crystal,
-      size: crystal ? 4.5 + depth * 5 : 1.6 + depth * 3.2,
+      // Below 6.5 the arms of a crystal run together and it looks like a circle.
+      size: crystal ? 6.5 + depth * 3 : 1.5 + depth * 0.5,
       speed: 14 + depth * 40,
       sway: 6 + depth * 18,
       swayRate: 0.3 + random() * 0.5,
